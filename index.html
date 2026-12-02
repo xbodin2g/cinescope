@@ -1,0 +1,1266 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#0b0d14" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>CinéScope FR</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" href="./icon.svg" type="image/svg+xml" />
+  <style>
+    :root {
+      --bg: #0b0d14;
+      --bg-card: #141824;
+      --bg-elev: #1c2233;
+      --border: rgba(255,255,255,0.08);
+      --text: #f3f5fa;
+      --muted: #98a2b8;
+      --accent: #e50914;
+      --accent-2: #8b5cf6;
+      --stremio: #7b5bf5;
+      --green: #22c55e;
+      --amber: #f59e0b;
+      --radius: 18px;
+      --safe-b: env(safe-area-inset-bottom, 0px);
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0; padding: 0;
+      background: var(--bg); color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      min-height: 100vh;
+      overscroll-behavior-y: contain;
+    }
+    button, input, select { font-family: inherit; color: inherit; }
+    a { color: inherit; text-decoration: none; }
+
+    /* Header */
+    .topbar {
+      position: sticky; top: 0; z-index: 30;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 12px 16px;
+      background: rgba(11,13,20,0.88);
+      backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--border);
+    }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 1.1rem; letter-spacing: -0.3px; }
+    .brand img { width: 28px; height: 28px; border-radius: 7px; }
+    .brand span.fr {
+      font-size: 0.68rem; padding: 2px 6px; border-radius: 99px;
+      background: linear-gradient(135deg, #2563eb, #e50914);
+      font-weight: 700;
+    }
+    .icon-btn {
+      background: var(--bg-elev); border: 1px solid var(--border);
+      width: 38px; height: 38px; border-radius: 12px;
+      display: inline-flex; align-items: center; justify-content: center;
+      cursor: pointer; font-size: 1.05rem;
+    }
+
+    /* Main Layout */
+    main { padding: 14px 16px calc(90px + var(--safe-b)); max-width: 640px; margin: 0 auto; }
+    .view { display: none; animation: fadeIn 0.2s ease; }
+    .view.active { display: block; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+
+    /* Context banner */
+    .context-pill {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      background: linear-gradient(135deg, rgba(139,92,246,0.16), rgba(229,9,20,0.12));
+      border: 1px solid rgba(139,92,246,0.28);
+      padding: 10px 14px; border-radius: 14px;
+      margin-bottom: 14px; font-size: 0.84rem; cursor: pointer;
+    }
+    .context-pill strong { color: #fff; }
+    .context-pill small { color: var(--muted); font-size: 0.75rem; }
+
+    /* Filter Blocks */
+    .section-label {
+      font-size: 0.76rem; text-transform: uppercase; letter-spacing: 0.06em;
+      color: var(--muted); margin: 14px 0 8px; font-weight: 700;
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .chip-row {
+      display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px;
+      scrollbar-width: none;
+    }
+    .chip-row::-webkit-scrollbar { display: none; }
+    .chip-grid { display: flex; flex-wrap: wrap; gap: 8px; }
+    .chip {
+      flex: 0 0 auto;
+      padding: 8px 13px; border-radius: 99px;
+      background: var(--bg-card); border: 1px solid var(--border);
+      font-size: 0.84rem; font-weight: 500; color: #d5dce9;
+      cursor: pointer; transition: all 0.15s ease;
+      display: inline-flex; align-items: center; gap: 5px;
+    }
+    .chip.active {
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      border-color: transparent; color: #fff; font-weight: 600;
+      box-shadow: 0 4px 14px rgba(229,9,20,0.28);
+    }
+    .chip.subtle.active {
+      background: var(--bg-elev); border-color: var(--accent-2); color: #fff; box-shadow: none;
+    }
+
+    /* Collapsible advanced options */
+    .adv-toggle {
+      margin-top: 12px; width: 100%; background: transparent;
+      border: 1px dashed var(--border); border-radius: 12px;
+      padding: 9px; color: var(--muted); font-size: 0.82rem; cursor: pointer;
+    }
+    .adv-panel { display: none; margin-top: 6px; padding: 10px 12px; background: var(--bg-card); border-radius: 14px; border: 1px solid var(--border); }
+    .adv-panel.open { display: block; }
+
+    /* Big CTA */
+    .cta-btn {
+      width: 100%; margin-top: 16px; padding: 15px 18px;
+      border: none; border-radius: 16px;
+      background: linear-gradient(135deg, #e50914, #8b5cf6);
+      color: #fff; font-size: 1rem; font-weight: 700;
+      cursor: pointer; box-shadow: 0 10px 26px rgba(229,9,20,0.32);
+      display: flex; align-items: center; justify-content: center; gap: 8px;
+    }
+    .cta-btn:active { transform: scale(0.985); }
+    .cta-btn:disabled { opacity: 0.6; cursor: wait; }
+
+    /* Recommendation Card */
+    .reco-wrap { margin-top: 18px; }
+    .movie-card {
+      background: var(--bg-card); border: 1px solid var(--border);
+      border-radius: 22px; overflow: hidden;
+      box-shadow: 0 16px 40px rgba(0,0,0,0.45);
+    }
+    .hero {
+      position: relative; min-height: 220px;
+      background-size: cover; background-position: center;
+      display: flex; align-items: flex-end; padding: 16px;
+    }
+    .hero::after {
+      content: ""; position: absolute; inset: 0;
+      background: linear-gradient(180deg, rgba(11,13,20,0.18) 0%, rgba(20,24,36,0.86) 65%, #141824 100%);
+    }
+    .hero-content { position: relative; z-index: 2; display: flex; gap: 14px; align-items: flex-end; width: 100%; }
+    .poster {
+      width: 96px; height: 144px; object-fit: cover; border-radius: 12px;
+      border: 1px solid rgba(255,255,255,0.18); flex-shrink: 0;
+      box-shadow: 0 8px 22px rgba(0,0,0,0.6); background: var(--bg-elev);
+    }
+    .hero-meta h2 { margin: 0 0 6px; font-size: 1.25rem; line-height: 1.2; }
+    .badges { display: flex; flex-wrap: wrap; gap: 6px; font-size: 0.74rem; }
+    .badge {
+      padding: 3px 8px; border-radius: 8px;
+      background: rgba(255,255,255,0.1); backdrop-filter: blur(6px);
+      font-weight: 600;
+    }
+    .badge.score { background: rgba(34,197,94,0.2); color: #86efac; }
+    .badge.fr-badge { background: rgba(37,99,235,0.3); color: #bfdbfe; }
+
+    .card-body { padding: 14px 16px 16px; }
+    .why-box {
+      background: rgba(139,92,246,0.12); border: 1px solid rgba(139,92,246,0.25);
+      border-radius: 12px; padding: 9px 12px; font-size: 0.82rem; color: #ddd6fe;
+      margin-bottom: 12px; line-height: 1.4;
+    }
+    .overview { font-size: 0.9rem; line-height: 1.52; color: #d5dce9; margin: 0 0 12px; }
+    .credits { font-size: 0.8rem; color: var(--muted); margin-bottom: 14px; line-height: 1.45; }
+
+    /* Watch Providers & Stremio */
+    .watch-box {
+      background: var(--bg-elev); border: 1px solid var(--border);
+      border-radius: 14px; padding: 12px; margin-bottom: 14px;
+    }
+    .watch-title { font-size: 0.76rem; text-transform: uppercase; color: var(--muted); font-weight: 700; margin-bottom: 8px; letter-spacing: 0.05em; }
+    .prov-list { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+    .prov-item {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 5px 10px 5px 5px; border-radius: 10px;
+      background: rgba(255,255,255,0.06); border: 1px solid var(--border);
+      font-size: 0.78rem;
+    }
+    .prov-item.mine { border-color: rgba(34,197,94,0.55); background: rgba(34,197,94,0.14); color: #bbf7d0; }
+    .prov-item img { width: 22px; height: 22px; border-radius: 6px; }
+
+    .action-links { display: flex; flex-wrap: wrap; gap: 8px; }
+    .btn-link {
+      flex: 1 1 auto; min-width: 130px;
+      padding: 10px 12px; border-radius: 12px; border: 1px solid var(--border);
+      background: rgba(255,255,255,0.07); color: #fff;
+      font-size: 0.84rem; font-weight: 600; text-align: center;
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      cursor: pointer;
+    }
+    .btn-stremio {
+      background: linear-gradient(135deg, #6d4aff, #9333ea);
+      border-color: transparent; box-shadow: 0 6px 16px rgba(123,91,245,0.32);
+    }
+    .btn-trailer { background: rgba(229,9,20,0.16); border-color: rgba(229,9,20,0.4); color: #fecaca; }
+
+    /* Feedback Buttons */
+    .card-actions {
+      display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px;
+      padding-top: 4px;
+    }
+    .act-btn {
+      padding: 9px 4px; border-radius: 12px; border: 1px solid var(--border);
+      background: var(--bg-elev); font-size: 0.71rem; font-weight: 600;
+      display: flex; flex-direction: column; align-items: center; gap: 4px;
+      cursor: pointer; color: #d5dce9;
+    }
+    .act-btn span.ico { font-size: 1.05rem; }
+    .act-btn.primary { background: rgba(255,255,255,0.12); color: #fff; }
+    .act-btn.fav.on { background: rgba(229,9,20,0.22); border-color: #e50914; color: #fecaca; }
+    .act-btn.wl.on { background: rgba(59,130,246,0.22); border-color: #3b82f6; color: #bfdbfe; }
+    .act-btn.seen.on { background: rgba(34,197,94,0.22); border-color: #22c55e; color: #bbf7d0; }
+
+    /* Lists View */
+    .tabs-sub { display: flex; gap: 8px; margin-bottom: 14px; }
+    .tabs-sub button {
+      flex: 1; padding: 10px 8px; border-radius: 12px; border: 1px solid var(--border);
+      background: var(--bg-card); color: var(--muted); font-size: 0.82rem; font-weight: 600; cursor: pointer;
+    }
+    .tabs-sub button.active { background: var(--bg-elev); color: #fff; border-color: var(--accent-2); }
+    .list-item {
+      display: flex; gap: 12px; padding: 10px; border-radius: 14px;
+      background: var(--bg-card); border: 1px solid var(--border);
+      margin-bottom: 10px; align-items: center;
+    }
+    .list-item img { width: 54px; height: 80px; border-radius: 9px; object-fit: cover; background: var(--bg-elev); flex-shrink: 0; }
+    .list-item-info { flex: 1; min-width: 0; }
+    .list-item-info h4 { margin: 0 0 4px; font-size: 0.94rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .list-item-info p { margin: 0; font-size: 0.77rem; color: var(--muted); }
+    .list-item-btns { display: flex; gap: 6px; }
+    .mini-btn {
+      padding: 6px 9px; border-radius: 9px; border: 1px solid var(--border);
+      background: var(--bg-elev); font-size: 0.78rem; cursor: pointer;
+    }
+
+    /* Settings View */
+    .card-box {
+      background: var(--bg-card); border: 1px solid var(--border);
+      border-radius: 18px; padding: 15px; margin-bottom: 14px;
+    }
+    .card-box h3 { margin: 0 0 8px; font-size: 1rem; }
+    .card-box p.hint { margin: 0 0 12px; font-size: 0.82rem; color: var(--muted); line-height: 1.45; }
+    .field {
+      width: 100%; padding: 11px 12px; border-radius: 12px;
+      border: 1px solid var(--border); background: var(--bg-elev);
+      font-size: 0.9rem; margin-bottom: 10px;
+    }
+    .switch-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      padding: 8px 0; border-top: 1px solid var(--border);
+    }
+    .switch-row:first-of-type { border-top: none; }
+    .switch { position: relative; width: 46px; height: 26px; flex-shrink: 0; }
+    .switch input { opacity: 0; width: 0; height: 0; }
+    .slider {
+      position: absolute; inset: 0; border-radius: 99px; background: #2c344a; cursor: pointer; transition: 0.2s;
+    }
+    .slider::before {
+      content: ""; position: absolute; left: 3px; top: 3px; width: 20px; height: 20px;
+      border-radius: 50%; background: #fff; transition: 0.2s;
+    }
+    .switch input:checked + .slider { background: var(--stremio); }
+    .switch input:checked + .slider::before { transform: translateX(20px); }
+
+    .providers-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-top: 10px; }
+    .prov-check {
+      display: flex; align-items: center; gap: 8px;
+      padding: 8px 10px; border-radius: 12px;
+      background: var(--bg-elev); border: 1px solid var(--border);
+      font-size: 0.8rem; cursor: pointer;
+    }
+    .prov-check.checked { border-color: var(--green); background: rgba(34,197,94,0.14); }
+    .prov-check img { width: 24px; height: 24px; border-radius: 6px; }
+
+    /* Bottom Nav */
+    .bottom-nav {
+      position: fixed; bottom: 0; left: 0; right: 0; z-index: 40;
+      display: flex; justify-content: space-around;
+      background: rgba(14,17,26,0.94); backdrop-filter: blur(16px);
+      border-top: 1px solid var(--border);
+      padding: 8px 10px calc(8px + var(--safe-b));
+    }
+    .nav-btn {
+      background: none; border: none; color: var(--muted);
+      display: flex; flex-direction: column; align-items: center; gap: 3px;
+      font-size: 0.72rem; font-weight: 600; cursor: pointer; padding: 4px 16px;
+    }
+    .nav-btn span.ico { font-size: 1.25rem; }
+    .nav-btn.active { color: #fff; }
+    .nav-btn.active span.ico { transform: scale(1.1); }
+
+    /* Modal Search & Onboarding */
+    .modal-bg {
+      position: fixed; inset: 0; z-index: 60;
+      background: rgba(0,0,0,0.75); backdrop-filter: blur(8px);
+      display: none; align-items: flex-end; justify-content: center;
+    }
+    .modal-bg.open { display: flex; }
+    .modal {
+      width: 100%; max-width: 600px; max-height: 88vh; overflow-y: auto;
+      background: var(--bg-card); border-radius: 24px 24px 0 0;
+      border-top: 1px solid var(--border); padding: 18px 16px calc(24px + var(--safe-b));
+    }
+    .modal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+    .empty-state { text-align: center; padding: 28px 16px; color: var(--muted); font-size: 0.9rem; }
+    .toast {
+      position: fixed; top: 68px; left: 50%; transform: translateX(-50%); z-index: 80;
+      background: #1f2937; color: #fff; padding: 9px 16px; border-radius: 99px;
+      font-size: 0.82rem; font-weight: 600; border: 1px solid rgba(255,255,255,0.15);
+      box-shadow: 0 8px 24px rgba(0,0,0,0.5); display: none;
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <img src="./icon.svg" alt="CinéScope" />
+      <span>CinéScope</span>
+      <span class="fr">FR</span>
+    </div>
+    <div style="display:flex; gap:8px;">
+      <button class="icon-btn" id="btnOpenSearch" title="Rechercher un titre">🔍</button>
+      <button class="icon-btn" id="btnQuickSettings" title="Paramètres">⚙️</button>
+    </div>
+  </header>
+
+  <div class="toast" id="toast"></div>
+
+  <main>
+    <!-- VUE DÉCOUVRIR -->
+    <section id="viewDiscover" class="view active">
+      <div class="context-pill" id="contextPill" title="Toucher pour changer le moment">
+        <div>
+          <strong id="ctxText">Détection du moment…</strong><br/>
+          <small id="ctxSub">Algorithme adapté automatiquement</small>
+        </div>
+        <span>🔄</span>
+      </div>
+
+      <div class="section-label"><span>Temps disponible & Format</span></div>
+      <div class="chip-row" id="timeChips">
+        <button class="chip active" data-val="any">Peu importe</button>
+        <button class="chip" data-val="short_ep">⚡ &lt; 50m (Épisode)</button>
+        <button class="chip" data-val="short_movie">⏱️ ~1h30 (Film court)</button>
+        <button class="chip" data-val="long_movie">🎬 1h50+ (Grand film)</button>
+        <button class="chip" data-val="series">📺 Série à suivre</button>
+      </div>
+
+      <div class="section-label"><span>Humeur & Style</span></div>
+      <div class="chip-grid" id="moodChips">
+        <button class="chip active" data-val="all">✨ Surprise / Tout</button>
+        <button class="chip" data-val="comedy">😄 Détente / Comédie</button>
+        <button class="chip" data-val="thriller">😰 Thriller / Suspense</button>
+        <button class="chip" data-val="crime">🕵️ Policier / Intrigue</button>
+        <button class="chip" data-val="truestory">📜 Histoire vraie</button>
+        <button class="chip" data-val="truecrime">🩸 True Crime (Criminel)</button>
+        <button class="chip" data-val="doc">🎥 Documentaire</button>
+        <button class="chip" data-val="scifi">🚀 SF / Fantastique</button>
+        <button class="chip" data-val="romance">❤️ Romantique / Émotion</button>
+        <button class="chip" data-val="horror">👻 Horreur / Frisson</button>
+      </div>
+
+      <div class="section-label"><span>Impact du scénario</span></div>
+      <div class="chip-row" id="depthChips">
+        <button class="chip subtle" data-val="light">🎈 Léger & divertissant</button>
+        <button class="chip subtle active" data-val="balanced">⚖️ Équilibré</button>
+        <button class="chip subtle" data-val="deep">🧠 Fort & prenant</button>
+      </div>
+
+      <div class="section-label"><span>Origine & Source</span></div>
+      <div class="chip-row" id="originChips">
+        <button class="chip subtle active" data-val="mix_fr">🇫🇷 Mix + Cinéma français</button>
+        <button class="chip subtle" data-val="only_fr">🥐 100% Français</button>
+        <button class="chip subtle" data-val="gems">💎 Pépites méconnues</button>
+        <button class="chip subtle" data-val="world">🌍 International</button>
+      </div>
+
+      <button class="adv-toggle" id="btnToggleAdv">⚙️ Options rapides (Avec qui, Plateformes / Stremio, À revoir)</button>
+      <div class="adv-panel" id="advPanel">
+        <div class="section-label" style="margin-top:4px;"><span>Avec qui ?</span></div>
+        <div class="chip-row" id="companyChips">
+          <button class="chip subtle active" data-val="solo">🎧 Seul</button>
+          <button class="chip subtle" data-val="couple">💑 En couple</button>
+          <button class="chip subtle" data-val="friends">🍿 Entre amis</button>
+          <button class="chip subtle" data-val="family">👨‍👩‍👧 En famille</button>
+        </div>
+        <div class="section-label"><span>Catalogue ciblé</span></div>
+        <div class="chip-row" id="sourceChips">
+          <button class="chip subtle active" data-val="all_stremio">🟣 Tout (Abos + Stremio)</button>
+          <button class="chip subtle" data-val="my_subs">📺 Mes abonnements seuls</button>
+          <button class="chip subtle" data-val="rewatch">❤️ À revoir (Coups de cœur)</button>
+        </div>
+      </div>
+
+      <button class="cta-btn" id="btnRecommend">
+        <span>✨ Trouver quoi regarder</span>
+      </button>
+
+      <div class="reco-wrap" id="recoContainer"></div>
+    </section>
+
+    <!-- VUE MA LISTE -->
+    <section id="viewLists" class="view">
+      <div class="tabs-sub" id="listTabs">
+        <button class="active" data-tab="watchlist">🔖 À voir (<span id="cntWl">0</span>)</button>
+        <button data-tab="favorites">❤️ À revoir (<span id="cntFav">0</span>)</button>
+        <button data-tab="seen">✅ Vus (<span id="cntSeen">0</span>)</button>
+      </div>
+      <div id="listItems"></div>
+    </section>
+
+    <!-- VUE RÉGLAGES -->
+    <section id="viewSettings" class="view">
+      <div class="card-box">
+        <h3>🔑 Clé API TMDB</h3>
+        <p class="hint">
+          Collez votre clé TMDB (clé API v3 de 32 caractères <em>ou</em> jeton d'accès v4). Elle est enregistrée uniquement sur votre téléphone.
+        </p>
+        <input type="password" class="field" id="inputApiKey" placeholder="Votre clé TMDB…" autocomplete="off" />
+        <button class="cta-btn" style="margin-top:0; padding:12px;" id="btnSaveKey">Enregistrer la clé</button>
+      </div>
+
+      <div class="card-box">
+        <h3>🟣 Intégration Stremio</h3>
+        <p class="hint">
+          Affiche un bouton direct pour ouvrir chaque film ou série dans l'application Stremio sur Android, et garde tout le catalogue accessible.
+        </p>
+        <div class="switch-row">
+          <span>Activer les liens Stremio</span>
+          <label class="switch">
+            <input type="checkbox" id="chkStremio" checked />
+            <span class="slider"></span>
+          </label>
+        </div>
+      </div>
+
+      <div class="card-box">
+        <h3>📺 Vos abonnements en France</h3>
+        <p class="hint">
+          Cochez les plateformes auxquelles vous êtes abonné pour orienter les recommandations et repérer où regarder.
+        </p>
+        <button class="btn-link" id="btnRefreshProviders" style="width:100%; margin-bottom:8px;">🔄 Charger les plateformes France (TMDB)</button>
+        <div class="providers-grid" id="providersGrid"></div>
+      </div>
+
+      <div class="card-box">
+        <h3>🧠 Profil & Données</h3>
+        <p class="hint" id="profileStats">Vos préférences apprises s'affichent ici.</p>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button class="btn-link" id="btnExportData">⬇️ Sauvegarder (JSON)</button>
+          <button class="btn-link" id="btnResetTaste" style="color:#fca5a5;">🗑️ Réinitialiser goûts</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <nav class="bottom-nav">
+    <button class="nav-btn active" data-view="Discover"><span class="ico">🎬</span><span>Découvrir</span></button>
+    <button class="nav-btn" data-view="Lists"><span class="ico">📚</span><span>Ma Liste</span></button>
+    <button class="nav-btn" data-view="Settings"><span class="ico">⚙️</span><span>Réglages</span></button>
+  </nav>
+
+  <!-- MODAL RECHERCHE -->
+  <div class="modal-bg" id="searchModal">
+    <div class="modal">
+      <div class="modal-head">
+        <strong>🔍 Rechercher un film ou une série</strong>
+        <button class="icon-btn" id="btnCloseSearch">✕</button>
+      </div>
+      <div style="display:flex; gap:8px; margin-bottom:12px;">
+        <input type="text" class="field" id="searchInput" placeholder="Ex: La Nuit du 12, Dahmer, Le Bureau des Légendes…" style="margin:0;" />
+        <button class="icon-btn" id="btnRunSearch" style="width:46px; background:var(--accent);">➔</button>
+      </div>
+      <div id="searchResults"></div>
+    </div>
+  </div>
+
+  <script>
+    // ============== SERVICE WORKER ==============
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('./sw.js').catch(() => {});
+    }
+
+    // ============== ÉTAT & STOCKAGE ==============
+    const STORAGE_KEY = 'cinescope_fr_state_v1';
+    const DEFAULT_STATE = {
+      apiKey: '',
+      useStremio: true,
+      myProviders: [8, 119, 381, 337, 234], // Netflix, Prime, Canal+, Disney+, Arte (par défaut)
+      providersCatalog: [],
+      kwCache: {},
+      watchlist: [],
+      favorites: [],
+      seen: [],
+      rejectedIds: [],
+      genreAffinity: {}, // { genreId: score }
+    };
+
+    let state = loadState();
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        return raw ? { ...DEFAULT_STATE, ...JSON.parse(raw) } : { ...DEFAULT_STATE };
+      } catch {
+        return { ...DEFAULT_STATE };
+      }
+    }
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      updateCounts();
+    }
+
+    // ============== CONTEXTE TEMPOREL ==============
+    const CONTEXT_PRESETS = [
+      { id: 'work_evening', label: 'Soir de semaine', sub: 'Format adapté • Détente ou tension maîtrisée', dayType: 'work', period: 'evening' },
+      { id: 'work_night', label: 'Tard en semaine', sub: 'Plutôt court ou un épisode pour ne pas finir trop tard', dayType: 'work', period: 'night' },
+      { id: 'work_day', label: 'Journée de travail / Pause', sub: 'Épisodes courts, documentaires ou légèreté', dayType: 'work', period: 'day' },
+      { id: 'wk_afternoon', label: 'Après-midi Week-end', sub: 'Temps libre • Idéal film, histoire vraie ou docu', dayType: 'weekend', period: 'day' },
+      { id: 'wk_evening', label: 'Soirée Week-end', sub: 'Grand format autorisé • Scénarios forts & immersifs', dayType: 'weekend', period: 'evening' },
+      { id: 'wk_night', label: 'Nuit Week-end', sub: 'Frissons, True Crime ou binge de série', dayType: 'weekend', period: 'night' }
+    ];
+
+    function detectContextIndex() {
+      const now = new Date();
+      const day = now.getDay(); // 0 dim, 6 sam, 5 ven
+      const h = now.getHours();
+      const isWeekend = day === 0 || day === 6 || (day === 5 && h >= 18);
+      if (!isWeekend) {
+        if (h >= 18 && h < 22) return 0;
+        if (h >= 22 || h < 5) return 1;
+        return 2;
+      } else {
+        if (h >= 18 && h < 23) return 4;
+        if (h >= 23 || h < 5) return 5;
+        return 3;
+      }
+    }
+
+    let currentCtxIdx = detectContextIndex();
+    function renderContext() {
+      const ctx = CONTEXT_PRESETS[currentCtxIdx];
+      const days = ['Dimanche','Lundi','Mardi','Mercredi','Jeudi','Vendredi','Samedi'];
+      const dName = days[new Date().getDay()];
+      document.getElementById('ctxText').textContent = `${dName} • ${ctx.label}`;
+      document.getElementById('ctxSub').textContent = `${ctx.sub} (toucher pour changer)`;
+    }
+    document.getElementById('contextPill').addEventListener('click', () => {
+      currentCtxIdx = (currentCtxIdx + 1) % CONTEXT_PRESETS.length;
+      renderContext();
+    });
+
+    // ============== SÉLECTEURS UI ==============
+    const filters = {
+      time: 'any',
+      mood: 'all',
+      depth: 'balanced',
+      origin: 'mix_fr',
+      company: 'solo',
+      source: 'all_stremio'
+    };
+
+    function bindChipGroup(id, key) {
+      const el = document.getElementById(id);
+      el.addEventListener('click', (e) => {
+        const btn = e.target.closest('.chip');
+        if (!btn) return;
+        el.querySelectorAll('.chip').forEach(c => c.classList.remove('active'));
+        btn.classList.add('active');
+        filters[key] = btn.dataset.val;
+      });
+    }
+    bindChipGroup('timeChips', 'time');
+    bindChipGroup('moodChips', 'mood');
+    bindChipGroup('depthChips', 'depth');
+    bindChipGroup('originChips', 'origin');
+    bindChipGroup('companyChips', 'company');
+    bindChipGroup('sourceChips', 'source');
+
+    document.getElementById('btnToggleAdv').addEventListener('click', () => {
+      document.getElementById('advPanel').classList.toggle('open');
+    });
+
+    // ============== NAVIGATION ==============
+    function switchView(name) {
+      document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+      document.getElementById('view' + name).classList.add('active');
+      document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('active', b.dataset.view === name));
+      if (name === 'Lists') renderLists();
+      if (name === 'Settings') renderSettings();
+    }
+    document.querySelectorAll('.nav-btn').forEach(btn => {
+      btn.addEventListener('click', () => switchView(btn.dataset.view));
+    });
+    document.getElementById('btnQuickSettings').addEventListener('click', () => switchView('Settings'));
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.style.display = 'block';
+      clearTimeout(t._timer);
+      t._timer = setTimeout(() => { t.style.display = 'none'; }, 2600);
+    }
+
+    function esc(str) {
+      return String(str || '').replace(/[&<>"']/g, s => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[s]));
+    }
+
+    // ============== API TMDB ==============
+    async function tmdb(path, params = {}) {
+      const key = (state.apiKey || '').trim();
+      if (!key) throw new Error('NO_KEY');
+
+      const isBearer = key.startsWith('eyJ') || key.includes('.');
+      const url = new URL('https://api.themoviedb.org/3' + path);
+      Object.entries(params).forEach(([k, v]) => {
+        if (v !== undefined && v !== null && v !== '') url.searchParams.set(k, v);
+      });
+      if (!isBearer) url.searchParams.set('api_key', key);
+
+      const res = await fetch(url.toString(), {
+        headers: isBearer ? { Authorization: `Bearer ${key}`, accept: 'application/json' } : { accept: 'application/json' }
+      });
+      if (res.status === 401) throw new Error('BAD_KEY');
+      if (!res.ok) throw new Error('HTTP_' + res.status);
+      return res.json();
+    }
+
+    async function getKeywordId(query) {
+      if (state.kwCache[query]) return state.kwCache[query];
+      try {
+        const data = await tmdb('/search/keyword', { query });
+        const id = data.results?.[0]?.id || null;
+        if (id) {
+          state.kwCache[query] = id;
+          saveState();
+        }
+        return id;
+      } catch {
+        return null;
+      }
+    }
+
+    // ============== PLATEFORMES FRANCE ==============
+    const POPULAR_FR_NAMES = ['Netflix', 'Amazon Prime Video', 'Canal+', 'Disney Plus', 'Max', 'Apple TV+', 'Paramount Plus', 'Arte', 'France TV', 'OCS', 'MUBI', 'Crunchyroll', 'Filmo', 'Shadowz'];
+
+    async function loadFrenchProviders() {
+      try {
+        const data = await tmdb('/watch/providers/movie', { language: 'fr-FR', watch_region: 'FR' });
+        const list = (data.results || [])
+          .sort((a, b) => {
+            const ia = POPULAR_FR_NAMES.findIndex(n => a.provider_name.toLowerCase().includes(n.toLowerCase()));
+            const ib = POPULAR_FR_NAMES.findIndex(n => b.provider_name.toLowerCase().includes(n.toLowerCase()));
+            if (ia !== -1 && ib !== -1) return ia - ib;
+            if (ia !== -1) return -1;
+            if (ib !== -1) return 1;
+            return (a.display_priority || 999) - (b.display_priority || 999);
+          })
+          .slice(0, 28)
+          .map(p => ({ id: p.provider_id, name: p.provider_name, logo: p.logo_path }));
+        state.providersCatalog = list;
+        saveState();
+        renderProvidersGrid();
+        showToast('Plateformes France actualisées !');
+      } catch (e) {
+        if (e.message === 'NO_KEY' || e.message === 'BAD_KEY') {
+          showToast('Ajoutez d’abord une clé TMDB valide.');
+        } else {
+          showToast('Impossible de charger les plateformes.');
+        }
+      }
+    }
+
+    function renderProvidersGrid() {
+      const grid = document.getElementById('providersGrid');
+      const fallback = [
+        { id: 8, name: 'Netflix' },
+        { id: 119, name: 'Amazon Prime Video' },
+        { id: 381, name: 'Canal+' },
+        { id: 337, name: 'Disney Plus' },
+        { id: 1899, name: 'Max' },
+        { id: 234, name: 'Arte' },
+        { id: 236, name: 'France TV' },
+        { id: 350, name: 'Apple TV+' },
+        { id: 531, name: 'Paramount+' },
+        { id: 283, name: 'Crunchyroll' }
+      ];
+      const items = state.providersCatalog.length ? state.providersCatalog : fallback;
+      grid.innerHTML = items.map(p => {
+        const checked = state.myProviders.includes(p.id);
+        const img = p.logo ? `<img src="https://image.tmdb.org/t/p/w92${p.logo}" alt="" />` : '📺';
+        return `<div class="prov-check ${checked ? 'checked' : ''}" data-pid="${p.id}">
+          ${img}<span>${esc(p.name)}</span>
+        </div>`;
+      }).join('');
+    }
+
+    document.getElementById('providersGrid').addEventListener('click', (e) => {
+      const card = e.target.closest('.prov-check');
+      if (!card) return;
+      const pid = Number(card.dataset.pid);
+      if (state.myProviders.includes(pid)) {
+        state.myProviders = state.myProviders.filter(x => x !== pid);
+      } else {
+        state.myProviders.push(pid);
+      }
+      saveState();
+      renderProvidersGrid();
+    });
+
+    // ============== MOTEUR DE RECOMMANDATION ==============
+    let currentQueue = [];
+    let currentIndex = 0;
+
+    async function findRecommendations() {
+      if (!state.apiKey) {
+        showToast('Veuillez d’abord renseigner votre clé TMDB');
+        switchView('Settings');
+        return;
+      }
+
+      const btn = document.getElementById('btnRecommend');
+      btn.disabled = true;
+      btn.innerHTML = '<span>⏳ Analyse de votre profil & TMDB…</span>';
+
+      try {
+        // Mode "À revoir (Coups de cœur)"
+        if (filters.source === 'rewatch') {
+          if (!state.favorites.length) {
+            document.getElementById('recoContainer').innerHTML = `<div class="empty-state">Vous n'avez pas encore de coups de cœur ❤️ à revoir. Ajoutez-en sur vos fiches !</div>`;
+            return;
+          }
+          const shuffled = [...state.favorites].sort(() => Math.random() - 0.5);
+          currentQueue = shuffled.map(f => ({ id: f.id, media_type: f.media_type, _reason: 'Un de vos coups de cœur à revoir ce soir ❤️' }));
+          currentIndex = 0;
+          await showCurrentRecommendation();
+          return;
+        }
+
+        // Déterminer types (movie / tv)
+        let types = ['movie', 'tv'];
+        if (filters.time === 'short_movie' || filters.time === 'long_movie') types = ['movie'];
+        if (filters.time === 'series' || filters.time === 'short_ep') types = ['tv'];
+
+        // Résoudre mots-clés spéciaux si besoin
+        let kwTrueStory = null, kwBio = null, kwTrueCrime = null, kwPsych = null, kwTwist = null;
+        if (filters.mood === 'truestory') {
+          [kwTrueStory, kwBio] = await Promise.all([getKeywordId('based on true story'), getKeywordId('biography')]);
+        } else if (filters.mood === 'truecrime') {
+          [kwTrueCrime, kwTrueStory] = await Promise.all([getKeywordId('true crime'), getKeywordId('based on true story')]);
+        } else if (filters.depth === 'deep') {
+          [kwPsych, kwTwist] = await Promise.all([getKeywordId('psychological'), getKeywordId('twist ending')]);
+        }
+
+        const ctx = CONTEXT_PRESETS[currentCtxIdx];
+        const queries = [];
+
+        for (const type of types) {
+          const base = {
+            language: 'fr-FR',
+            watch_region: 'FR',
+            include_adult: 'false',
+            'vote_count.gte': (filters.origin === 'only_fr' || filters.mood === 'doc' || filters.mood === 'truecrime') ? 15 : 60,
+            'vote_average.gte': filters.depth === 'deep' ? 6.7 : 5.8,
+            page: Math.floor(Math.random() * 3) + 1
+          };
+
+          // Origine
+          if (filters.origin === 'only_fr') base.with_original_language = 'fr';
+          if (filters.origin === 'gems') {
+            base['vote_count.lte'] = 900;
+            base['vote_average.gte'] = 6.8;
+          }
+
+          // Durée
+          if (type === 'movie') {
+            if (filters.time === 'short_movie') { base['with_runtime.gte'] = 65; base['with_runtime.lte'] = 102; }
+            else if (filters.time === 'long_movie') { base['with_runtime.gte'] = 110; }
+            else if (ctx.period === 'night' && ctx.dayType === 'work') { base['with_runtime.lte'] = 108; }
+          } else {
+            if (filters.time === 'short_ep') { base['with_runtime.lte'] = 48; }
+          }
+
+          // Avec qui (sécurité famille)
+          if (filters.company === 'family') {
+            base.without_genres = '27,53'; // Pas d'horreur/thriller dur
+            if (type === 'movie') base.with_genres = '10751,16,12,35'.replace(/,/g, '|');
+          }
+
+          // Abonnements seuls (si demandé ou si Stremio désactivé)
+          if ((filters.source === 'my_subs' || !state.useStremio) && state.myProviders.length) {
+            base.with_watch_providers = state.myProviders.join('|');
+            base.with_watch_monetization_types = 'flatrate|free|ads';
+          }
+
+          // Tri
+          base.sort_by = (filters.depth === 'deep' || filters.origin === 'gems') ? 'vote_average.desc' : 'popularity.desc';
+
+          // Mapping Humeur / Style
+          const moodMap = {
+            comedy: '35',
+            thriller: type === 'movie' ? '53' : '80|9648|18',
+            crime: '80|9648',
+            doc: '99',
+            scifi: type === 'movie' ? '878|14' : '10765',
+            romance: type === 'movie' ? '10749|18' : '18|10749',
+            horror: type === 'movie' ? '27' : '9648|10765'
+          };
+
+          if (filters.mood === 'truestory') {
+            const kws = [kwTrueStory, kwBio].filter(Boolean).join('|');
+            if (kws) base.with_keywords = kws;
+            else base.with_genres = '36|18|99';
+            queries.push({ type, params: { ...base } });
+          } else if (filters.mood === 'truecrime') {
+            // Requête 1 : Documentaires criminels
+            queries.push({ type, params: { ...base, with_genres: '99,80' } });
+            // Requête 2 : Films/séries True Crime basés sur faits réels
+            const p2 = { ...base, with_genres: '80|18|9648' };
+            if (kwTrueCrime || kwTrueStory) p2.with_keywords = [kwTrueCrime, kwTrueStory].filter(Boolean).join('|');
+            queries.push({ type, params: p2 });
+          } else {
+            if (filters.mood !== 'all' && moodMap[filters.mood]) {
+              base.with_genres = moodMap[filters.mood];
+            }
+            if (filters.depth === 'light' && filters.mood === 'all') {
+              base.with_genres = '35|10751|12|16';
+            } else if (filters.depth === 'deep' && filters.mood === 'all') {
+              base.with_genres = '18|53|9648|80|99';
+            }
+            queries.push({ type, params: base });
+
+            // Si "Mix + Cinéma français", ajouter une requête dédiée aux titres français pour garantir leur présence
+            if (filters.origin === 'mix_fr') {
+              queries.push({ type, params: { ...base, with_original_language: 'fr', 'vote_count.gte': 15, page: 1 } });
+            }
+          }
+        }
+
+        const resultsList = await Promise.all(
+          queries.map(q => tmdb(`/discover/${q.type}`, q.params).then(d => (d.results || []).map(item => ({ ...item, media_type: q.type }))).catch(() => []))
+        );
+
+        // Fusion & Dédoublonnage
+        const seenMap = new Set(state.seen.map(x => `${x.media_type}_${x.id}`));
+        const rejMap = new Set(state.rejectedIds);
+        const dedup = new Map();
+
+        resultsList.flat().forEach(item => {
+          const uid = `${item.media_type}_${item.id}`;
+          if (!item.poster_path && !item.backdrop_path) return;
+          if (seenMap.has(uid) || rejMap.has(uid)) return;
+          if (!dedup.has(uid)) dedup.set(uid, item);
+        });
+
+        let candidates = Array.from(dedup.values());
+        if (!candidates.length) {
+          document.getElementById('recoContainer').innerHTML = `<div class="empty-state">Aucun titre trouvé avec ces critères exacts. Essayez d'élargir un filtre (ex: Origine ou Temps).</div>`;
+          return;
+        }
+
+        // Scoring intelligent
+        candidates = candidates.map(item => {
+          let score = (item.vote_average || 6) * 8;
+          const genres = item.genre_ids || [];
+
+          // Bonus français
+          if (item.original_language === 'fr') {
+            score += (filters.origin === 'mix_fr') ? 16 : (filters.origin === 'only_fr' ? 25 : 4);
+          }
+
+          // Bonus affinités apprises
+          genres.forEach(gid => {
+            score += (state.genreAffinity[gid] || 0) * 3;
+          });
+
+          // Bonus contexte horaire
+          if (ctx.period === 'night' && ctx.dayType === 'work' && item.media_type === 'tv') score += 6;
+          if (ctx.dayType === 'weekend' && filters.depth === 'deep' && item.vote_average >= 7.3) score += 10;
+
+          // Bonus impact scénario
+          if (filters.depth === 'deep') {
+            if (genres.some(g => [18, 53, 80, 9648, 99].includes(g))) score += 10;
+            if (item.vote_average >= 7.4) score += 8;
+          } else if (filters.depth === 'light') {
+            if (genres.some(g => [35, 10751, 16, 12, 10749].includes(g))) score += 10;
+          }
+
+          // Bonus True Crime / Doc / Histoire vraie
+          if (filters.mood === 'truecrime' && genres.includes(80) && genres.includes(99)) score += 14;
+
+          // Légère variation aléatoire pour renouveler les propositions
+          score += Math.random() * 14;
+          return { ...item, _score: score };
+        });
+
+        candidates.sort((a, b) => b._score - a._score);
+        currentQueue = candidates.slice(0, 25);
+        currentIndex = 0;
+        await showCurrentRecommendation();
+
+      } catch (err) {
+        if (err.message === 'BAD_KEY' || err.message === 'NO_KEY') {
+          showToast('Clé TMDB invalide ou manquante.');
+          switchView('Settings');
+        } else {
+          document.getElementById('recoContainer').innerHTML = `<div class="empty-state">Erreur réseau TMDB (${esc(err.message)}). Réessayez dans un instant.</div>`;
+        }
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = '<span>✨ Trouver quoi regarder</span>';
+      }
+    }
+
+    async function showCurrentRecommendation() {
+      const box = document.getElementById('recoContainer');
+      if (currentIndex >= currentQueue.length) {
+        box.innerHTML = `<div class="empty-state">Fin de cette sélection ! Cliquez sur « Trouver quoi regarder » pour relancer une vague.</div>`;
+        return;
+      }
+
+      const item = currentQueue[currentIndex];
+      const type = item.media_type;
+      box.innerHTML = `<div class="empty-state">⏳ Chargement des détails, plateformes & lien Stremio…</div>`;
+
+      const detail = await tmdb(`/${type}/${item.id}`, {
+        language: 'fr-FR',
+        append_to_response: 'videos,watch/providers,external_ids,credits',
+        include_video_language: 'fr,en,null'
+      });
+
+      const title = detail.title || detail.name || 'Titre inconnu';
+      const origTitle = detail.original_title || detail.original_name || '';
+      const year = (detail.release_date || detail.first_air_date || '').slice(0, 4);
+      const runtime = detail.runtime || detail.episode_run_time?.[0] || null;
+      const vote = detail.vote_average ? detail.vote_average.toFixed(1) : '—';
+      const genres = (detail.genres || []).map(g => g.name).slice(0, 3).join(' • ');
+      const overview = detail.overview || "Aucun résumé en français disponible pour ce titre.";
+      const isFr = detail.original_language === 'fr';
+      const imdbId = detail.external_ids?.imdb_id || '';
+
+      // Réalisateur / Créateur + Cast
+      let crewLine = '';
+      if (type === 'movie') {
+        const dir = detail.credits?.crew?.find(c => c.job === 'Director');
+        if (dir) crewLine += `<strong>Réalisation :</strong> ${esc(dir.name)}<br/>`;
+      } else if (detail.created_by?.length) {
+        crewLine += `<strong>Création :</strong> ${detail.created_by.map(c => esc(c.name)).join(', ')}<br/>`;
+      }
+      const cast = (detail.credits?.cast || []).slice(0, 4).map(c => esc(c.name)).join(', ');
+      if (cast) crewLine += `<strong>Avec :</strong> ${cast}`;
+
+      // Bande-annonce (VF prioritaire)
+      const vids = (detail.videos?.results || []).filter(v => v.site === 'YouTube');
+      const trailer = vids.find(v => v.iso_639_1 === 'fr' && v.type === 'Trailer')
+        || vids.find(v => v.type === 'Trailer')
+        || vids[0];
+      const trailerUrl = trailer ? `https://www.youtube.com/watch?v=${trailer.key}` : '';
+
+      // Plateformes FR
+      const frProv = detail['watch/providers']?.results?.FR || {};
+      const streamList = [...(frProv.flatrate || []), ...(frProv.free || []), ...(frProv.ads || [])];
+      const uniqueStream = Array.from(new Map(streamList.map(p => [p.provider_id, p])).values());
+      const rentList = frProv.rent || [];
+
+      const myMatches = uniqueStream.filter(p => state.myProviders.includes(p.provider_id));
+      let provHtml = '';
+      if (uniqueStream.length) {
+        provHtml = `<div class="prov-list">` + uniqueStream.map(p => {
+          const isMine = state.myProviders.includes(p.provider_id);
+          return `<div class="prov-item ${isMine ? 'mine' : ''}">
+            <img src="https://image.tmdb.org/t/p/w92${p.logo_path}" alt="" />
+            <span>${esc(p.provider_name)}${isMine ? ' ✓' : ''}</span>
+          </div>`;
+        }).join('') + `</div>`;
+      } else if (rentList.length) {
+        provHtml = `<div style="font-size:0.8rem; color:var(--muted); margin-bottom:8px;">Disponible en location/achat (${rentList.slice(0,3).map(r => esc(r.provider_name)).join(', ')}).</div>`;
+      } else {
+        provHtml = `<div style="font-size:0.8rem; color:var(--muted); margin-bottom:8px;">Aucune plateforme SVOD française détectée sur TMDB.</div>`;
+      }
+
+      // Lien Stremio
+      const stremioType = type === 'movie' ? 'movie' : 'series';
+      const stremioDeep = imdbId
+        ? `stremio:///detail/${stremioType}/${imdbId}`
+        : `stremio:///search?search=${encodeURIComponent(origTitle || title)}`;
+      const stremioWeb = imdbId
+        ? `https://web.stremio.com/#/detail/${stremioType}/${imdbId}`
+        : `https://web.stremio.com/#/search?search=${encodeURIComponent(origTitle || title)}`;
+
+      // Phrase "Pourquoi ce choix ?"
+      const ctx = CONTEXT_PRESETS[currentCtxIdx];
+      const whyParts = [ctx.label];
+      if (isFr) whyParts.push('Cinéma francophone 🇫🇷');
+      if (filters.depth === 'deep') whyParts.push('Scénario prenant');
+      if (filters.mood === 'truecrime') whyParts.push('Affaire criminelle');
+      if (filters.mood === 'truestory') whyParts.push('Histoire vraie');
+      if (myMatches.length) whyParts.push(`Inclus sur ${myMatches.map(m => m.provider_name).join(', ')}`);
+      else if (state.useStremio) whyParts.push('Prêt pour Stremio');
+      const whyText = item._reason || whyParts.join(' • ');
+
+      // États listes
+      const isFav = state.favorites.some(x => x.id === detail.id && x.media_type === type);
+      const isWl = state.watchlist.some(x => x.id === detail.id && x.media_type === type);
+      const isSeen = state.seen.some(x => x.id === detail.id && x.media_type === type);
+
+      const bgUrl = detail.backdrop_path
+        ? `https://image.tmdb.org/t/p/w780${detail.backdrop_path}`
+        : (detail.poster_path ? `https://image.tmdb.org/t/p/w500${detail.poster_path}` : '');
+      const posterUrl = detail.poster_path ? `https://image.tmdb.org/t/p/w342${detail.poster_path}` : './icon.svg';
+
+      box.innerHTML = `
+        <article class="movie-card">
+          <div class="hero" style="background-image:url('${bgUrl}')">
+            <div class="hero-content">
+              <img class="poster" src="${posterUrl}" alt="${esc(title)}" />
+              <div class="hero-meta">
+                <h2>${esc(title)}</h2>
+                <div class="badges">
+                  <span class="badge">${type === 'movie' ? 'Film' : 'Série'}</span>
+                  ${year ? `<span class="badge">${year}</span>` : ''}
+                  ${runtime ? `<span class="badge">${runtime} min</span>` : ''}
+                  <span class="badge score">★ ${vote}</span>
+                  ${isFr ? `<span class="badge fr-badge">🇫🇷 Français</span>` : ''}
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card-body">
+            <div class="why-box">✨ <strong>Pourquoi ce choix :</strong> ${esc(whyText)}</div>
+            <p class="overview">${esc(overview)}</p>
+            <div class="credits">${genres ? `<strong>Genres :</strong> ${esc(genres)}<br/>` : ''}${crewLine}</div>
+
+            <div class="watch-box">
+              <div class="watch-title">Où regarder en France ?</div>
+              ${provHtml}
+              <div class="action-links">
+                ${state.useStremio ? `<a class="btn-link btn-stremio" href="${stremioDeep}">▶ Ouvrir dans Stremio</a>` : ''}
+                ${frProv.link ? `<a class="btn-link" href="${frProv.link}" target="_blank" rel="noopener">📺 Plateformes FR</a>` : ''}
+                ${trailerUrl ? `<a class="btn-link btn-trailer" href="${trailerUrl}" target="_blank" rel="noopener">🎬 Bande-annonce</a>` : ''}
+              </div>
+              ${state.useStremio ? `<div style="text-align:right; margin-top:6px;"><a href="${stremioWeb}" target="_blank" rel="noopener" style="font-size:0.74rem; color:var(--muted); text-decoration:underline;">Ou ouvrir sur Stremio Web ↗</a></div>` : ''}
+            </div>
+
+            <div class="card-actions">
+              <button class="act-btn primary" id="actNext"><span class="ico">⏭️</span><span>Suivant</span></button>
+              <button class="act-btn" id="actNo"><span class="ico">👎</span><span>Pas envie</span></button>
+              <button class="act-btn seen ${isSeen ? 'on' : ''}" id="actSeen"><span class="ico">✅</span><span>Déjà vu</span></button>
+              <button class="act-btn fav ${isFav ? 'on' : ''}" id="actFav"><span class="ico">❤️</span><span>À revoir</span></button>
+              <button class="act-btn wl ${isWl ? 'on' : ''}" id="actWl"><span class="ico">🔖</span><span>À voir</span></button>
+            </div>
+          </div>
+        </article>
+      `;
+
+      const miniItem = {
+        id: detail.id,
+        media_type: type,
+        title,
+        poster_path: detail.poster_path,
+        year,
+        vote,
+        imdb_id: imdbId,
+        genres: (detail.genres || []).map(g => g.id)
+      };
+
+      document.getElementById('actNext').onclick = () => { currentIndex++; showCurrentRecommendation(); };
+      document.getElementById('actNo').onclick = () => {
+        state.rejectedIds.push(`${type}_${detail.id}`);
+        if (state.rejectedIds.length > 300) state.rejectedIds.shift();
+        miniItem.genres.forEach(gid => { state.genreAffinity[gid] = (state.genreAffinity[gid] || 0) - 1; });
+        saveState();
+        showToast('Noté ! On passe au suivant.');
+        currentIndex++;
+        showCurrentRecommendation();
+      };
+      document.getElementById('actSeen').onclick = () => {
+        toggleListItem('seen', miniItem);
+        showToast('Marqué comme vu (ne sera plus proposé)');
+        currentIndex++;
+        showCurrentRecommendation();
+      };
+      document.getElementById('actFav').onclick = () => {
+        const added = toggleListItem('favorites', miniItem);
+        if (added) miniItem.genres.forEach(gid => { state.genreAffinity[gid] = (state.genreAffinity[gid] || 0) + 2; });
+        saveState();
+        showToast(added ? 'Ajouté aux coups de cœur à revoir ❤️' : 'Retiré des coups de cœur');
+        showCurrentRecommendation();
+      };
+      document.getElementById('actWl').onclick = () => {
+        const added = toggleListItem('watchlist', miniItem);
+        showToast(added ? 'Ajouté à votre liste À voir 🔖' : 'Retiré de À voir');
+        showCurrentRecommendation();
+      };
+    }
+
+    function toggleListItem(listName, item) {
+      const idx = state[listName].findIndex(x => x.id === item.id && x.media_type === item.media_type);
+      if (idx >= 0) {
+        state[listName].splice(idx, 1);
+        saveState();
+        return false;
+      } else {
+        state[listName].unshift(item);
+        saveState();
+        return true;
+      }
+    }
+
+    // ============== VUE MA LISTE ==============
+    let activeListTab = 'watchlist';
+    function updateCounts() {
+      document.getElementById('cntWl').textContent = state.watchlist.length;
+      document.getElementById('cntFav').textContent = state.favorites.length;
+      document.getElementById('cntSeen').textContent = state.seen.length;
+    }
+
+    document.getElementById('listTabs').addEventListener('click', (e) => {
+      const btn = e.target.closest('button');
+      if (!btn) return;
+      activeListTab = btn.dataset.tab;
+      document.querySelectorAll('#listTabs button').forEach(b => b.classList.toggle('active', b === btn));
+      renderLists();
+    });
+
+    function renderLists() {
+      updateCounts();
+      const box = document.getElementById('listItems');
+      const items = state[activeListTab] || [];
+      if (!items.length) {
+        box.innerHTML = `<div class="empty-state">Cette liste est vide pour l'instant.</div>`;
+        return;
+      }
+      box.innerHTML = items.map(it => {
+        const img = it.poster_path ? `https://image.tmdb.org/t/p/w185${it.poster_path}` : './icon.svg';
+        const stremioType = it.media_type === 'movie' ? 'movie' : 'series';
+        const stremioUrl = it.imdb_id
+          ? `stremio:///detail/${stremioType}/${it.imdb_id}`
+          : `stremio:///search?search=${encodeURIComponent(it.title)}`;
+        return `<div class="list-item">
+          <img src="${img}" alt="" />
+          <div class="list-item-info">
+            <h4>${esc(it.title)}</h4>
+            <p>${it.media_type === 'movie' ? 'Film' : 'Série'} ${it.year ? '• ' + it.year : ''} ${it.vote ? '• ★ ' + it.vote : ''}</p>
+          </div>
+          <div class="list-item-btns">
+            ${state.useStremio ? `<a class="mini-btn" href="${stremioUrl}" title="Ouvrir dans Stremio">🟣</a>` : ''}
+            <button class="mini-btn" onclick="openFromList('${it.media_type}', ${it.id})" title="Voir la fiche">👁️</button>
+            <button class="mini-btn" onclick="removeFromList('${activeListTab}', '${it.media_type}', ${it.id})" title="Supprimer">🗑️</button>
+          </div>
+        </div>`;
+      }).join('');
+    }
+
+    window.openFromList = async (media_type, id) => {
+      currentQueue = [{ id, media_type }];
+      currentIndex = 0;
+      switchView('Discover');
+      await showCurrentRecommendation();
+    };
+    window.removeFromList = (tab, media_type, id) => {
+      state[tab] = state[tab].filter(x => !(x.id === id && x.media_type === media_type));
+      saveState();
+      renderLists();
+    };
+
+    // ============== RECHERCHE MANUELLE ==============
+    document.getElementById('btnOpenSearch').onclick = () => {
+      document.getElementById('searchModal').classList.add('open');
+      document.getElementById('searchInput').focus();
+    };
+    document.getElementById('btnCloseSearch').onclick = () => document.getElementById('searchModal').classList.remove('open');
+
+    async function runSearch() {
+      const q = document.getElementById('searchInput').value.trim();
+      if (!q) return;
+      const box = document.getElementById('searchResults');
+      box.innerHTML = '<div class="empty-state">Recherche…</div>';
+      try {
+        const data = await tmdb('/search/multi', { query: q, language: 'fr-FR', include_adult: 'false' });
+        const hits = (data.results || []).filter(r => r.media_type === 'movie' || r.media_type === 'tv').slice(0, 12);
+        if (!hits.length) { box.innerHTML = '<div class="empty-state">Aucun résultat.</div>'; return; }
+        box.innerHTML = hits.map(h => {
+          const title = h.title || h.name;
+          const year = (h.release_date || h.first_air_date || '').slice(0, 4);
+          const img = h.poster_path ? `https://image.tmdb.org/t/p/w185${h.poster_path}` : './icon.svg';
+          return `<div class="list-item" style="cursor:pointer;" onclick="pickSearchResult('${h.media_type}', ${h.id})">
+            <img src="${img}" alt="" />
+            <div class="list-item-info">
+              <h4>${esc(title)}</h4>
+              <p>${h.media_type === 'movie' ? 'Film' : 'Série'} ${year ? '• ' + year : ''}</p>
+            </div>
+            <span>➔</span>
+          </div>`;
+        }).join('');
+      } catch {
+        box.innerHTML = '<div class="empty-state">Vérifiez votre clé TMDB dans les Réglages.</div>';
+      }
+    }
+    window.pickSearchResult = async (media_type, id) => {
+      document.getElementById('searchModal').classList.remove('open');
+      await window.openFromList(media_type, id);
+    };
+    document.getElementById('btnRunSearch').onclick = runSearch;
+    document.getElementById('searchInput').addEventListener('keydown', (e) => { if (e.key === 'Enter') runSearch(); });
+
+    // ============== RÉGLAGES ==============
+    function renderSettings() {
+      document.getElementById('inputApiKey').value = state.apiKey || '';
+      document.getElementById('chkStremio').checked = state.useStremio;
+      renderProvidersGrid();
+      const totalAff = Object.keys(state.genreAffinity).length;
+      document.getElementById('profileStats').textContent =
+        `${state.seen.length} titres vus • ${state.favorites.length} coups de cœur • ${totalAff} signaux de goûts mémorisés.`;
+    }
+
+    document.getElementById('btnSaveKey').onclick = async () => {
+      state.apiKey = document.getElementById('inputApiKey').value.trim();
+      saveState();
+      showToast('Clé enregistrée ! Test en cours…');
+      await loadFrenchProviders();
+    };
+    document.getElementById('chkStremio').onchange = (e) => {
+      state.useStremio = e.target.checked;
+      saveState();
+      showToast(state.useStremio ? 'Stremio activé' : 'Stremio désactivé');
+    };
+    document.getElementById('btnRefreshProviders').onclick = loadFrenchProviders;
+
+    document.getElementById('btnResetTaste').onclick = () => {
+      state.genreAffinity = {};
+      state.rejectedIds = [];
+      saveState();
+      renderSettings();
+      showToast('Préférences apprises réinitialisées.');
+    };
+    document.getElementById('btnExportData').onclick = () => {
+      const exportObj = { ...state, apiKey: undefined };
+      const blob = new Blob([JSON.stringify(exportObj, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'cinescope-sauvegarde.json';
+      a.click();
+    };
+
+    document.getElementById('btnRecommend').addEventListener('click', findRecommendations);
+
+    // ============== INIT ==============
+    renderContext();
+    updateCounts();
+    if (!state.apiKey) {
+      document.getElementById('recoContainer').innerHTML = `
+        <div class="card-box" style="margin-top:8px; text-align:center;">
+          <h3>👋 Bienvenue sur CinéScope FR</h3>
+          <p class="hint">Pour démarrer, allez dans <strong>Réglages</strong> et collez votre clé API TMDB (une seule fois).</p>
+          <button class="cta-btn" style="margin-top:4px; padding:12px;" onclick="switchView('Settings')">Configurer ma clé TMDB</button>
+        </div>
+      `;
+    }
+  </script>
+</body>
+</html>
