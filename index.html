@@ -21,6 +21,7 @@
       --accent-2: #8b5cf6;
       --stremio: #7b5bf5;
       --green: #22c55e;
+      --amber: #f59e0b;
       --safe-b: env(safe-area-inset-bottom, 0px);
     }
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -30,28 +31,62 @@
       background: var(--bg); color: var(--text);
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
       min-height: 100vh;
+      transition: background 0.25s ease;
     }
     button, input { font-family: inherit; color: inherit; }
     a { color: inherit; text-decoration: none; }
 
+    /* Mode Nostalgie CRT / Rétro TV */
+    body.nostalgia-mode {
+      --bg: #0d111d;
+      --bg-card: #151b2e;
+      --bg-elev: #1e2640;
+      --border: rgba(56,189,248,0.22);
+    }
+    .crt-overlay {
+      display: none; pointer-events: none; position: fixed; inset: 0; z-index: 90;
+      background: repeating-linear-gradient(
+        0deg,
+        rgba(0,0,0,0.16) 0px,
+        rgba(0,0,0,0.16) 1px,
+        transparent 1px,
+        transparent 3px
+      );
+      opacity: 0.45;
+    }
+    body.nostalgia-mode.crt-on .crt-overlay { display: block; }
+
+    .mire-bar {
+      display: none; height: 4px; width: 100%;
+      background: linear-gradient(90deg,
+        #fff 0% 14%, #facc15 14% 28%, #22d3ee 28% 42%,
+        #4ade80 42% 56%, #e879f9 56% 70%, #ef4444 70% 85%, #3b82f6 85% 100%);
+    }
+    body.nostalgia-mode .mire-bar { display: block; }
+
     /* Header */
     .topbar {
       position: sticky; top: 0; z-index: 30;
-      display: flex; align-items: center; justify-content: space-between;
-      padding: 11px 14px;
       background: rgba(11,13,20,0.92);
       backdrop-filter: blur(14px);
       border-bottom: 1px solid var(--border);
     }
-    .brand { display: flex; align-items: center; gap: 9px; font-weight: 800; font-size: 1.08rem; }
+    .topbar-inner {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 10px 14px;
+    }
+    .brand { display: flex; align-items: center; gap: 9px; font-weight: 800; font-size: 1.06rem; }
     .brand img { width: 26px; height: 26px; border-radius: 7px; }
     .brand span.fr {
       font-size: 0.66rem; padding: 2px 6px; border-radius: 99px;
       background: linear-gradient(135deg, #2563eb, #e50914); font-weight: 700;
     }
+    body.nostalgia-mode .brand span.fr {
+      background: linear-gradient(135deg, #0ea5e9, #ec4899);
+    }
     .icon-btn {
       background: var(--bg-elev); border: 1px solid var(--border);
-      width: 38px; height: 38px; border-radius: 11px;
+      width: 37px; height: 37px; border-radius: 11px;
       display: inline-flex; align-items: center; justify-content: center;
       cursor: pointer; font-size: 1rem; flex-shrink: 0;
     }
@@ -73,27 +108,27 @@
       padding: 10px 13px; border-radius: 14px;
       margin-bottom: 12px; cursor: pointer;
     }
-    .context-pill strong { display: block; font-size: 0.86rem; color: #fff; margin-bottom: 2px; }
-    .context-pill small { display: block; color: var(--muted); font-size: 0.74rem; line-height: 1.3; }
+    .context-pill strong { display: block; font-size: 0.85rem; color: #fff; margin-bottom: 2px; }
+    .context-pill small { display: block; color: var(--muted); font-size: 0.73rem; line-height: 1.3; }
 
-    /* Uniform Grids - Zero overflow */
+    /* Uniform Grids */
     .section-label {
-      font-size: 0.73rem; text-transform: uppercase; letter-spacing: 0.06em;
-      color: var(--muted); margin: 14px 0 7px; font-weight: 700;
+      font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.06em;
+      color: var(--muted); margin: 13px 0 7px; font-weight: 700;
+      display: flex; justify-content: space-between; align-items: center;
     }
     .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
     .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; }
     .grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
 
     .chip {
-      width: 100%; min-height: 42px;
+      width: 100%; min-height: 41px;
       padding: 7px 6px; border-radius: 12px;
       background: var(--bg-card); border: 1px solid var(--border);
-      font-size: 0.79rem; font-weight: 500; color: #d5dce9;
+      font-size: 0.78rem; font-weight: 500; color: #d5dce9;
       cursor: pointer; transition: all 0.14s ease;
       display: flex; align-items: center; justify-content: center;
-      text-align: center; line-height: 1.2;
-      word-break: break-word;
+      text-align: center; line-height: 1.2; word-break: break-word;
     }
     .chip.active {
       background: linear-gradient(135deg, var(--accent), var(--accent-2));
@@ -103,12 +138,45 @@
     .chip.subtle.active {
       background: #232a40; border-color: var(--accent-2); color: #fff; box-shadow: none; font-weight: 700;
     }
+    .chip.retro.active {
+      background: linear-gradient(135deg, #0284c7, #db2777);
+      border-color: transparent; color: #fff; font-weight: 700;
+      box-shadow: 0 4px 14px rgba(14,165,233,0.3);
+    }
+
+    /* Retro TV Box */
+    .retro-header {
+      background: linear-gradient(135deg, rgba(14,165,233,0.16), rgba(236,72,153,0.15));
+      border: 1px solid rgba(56,189,248,0.35);
+      border-radius: 16px; padding: 12px; margin-bottom: 12px;
+    }
+    .retro-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+    .retro-badge {
+      font-family: "Courier New", monospace; font-weight: 800; font-size: 0.76rem;
+      padding: 3px 8px; border-radius: 6px; background: #0f172a;
+      border: 1px solid #38bdf8; color: #38bdf8; letter-spacing: 0.04em;
+    }
+    .birth-row { display: flex; align-items: center; gap: 8px; margin-top: 6px; }
+    .birth-btn {
+      width: 36px; height: 36px; border-radius: 10px; border: 1px solid var(--border);
+      background: var(--bg-elev); font-size: 1.1rem; font-weight: 700; cursor: pointer;
+    }
+    .birth-input {
+      width: 86px; text-align: center; padding: 8px 6px; border-radius: 10px;
+      border: 1px solid rgba(56,189,248,0.45); background: #0b1020;
+      font-family: "Courier New", monospace; font-size: 1rem; font-weight: 800; color: #fde047;
+    }
+    .archive-tag {
+      background: rgba(250,204,21,0.14); border: 1px solid rgba(250,204,21,0.4);
+      color: #fef08a; border-radius: 10px; padding: 7px 10px;
+      font-size: 0.77rem; margin-bottom: 8px; font-weight: 600;
+    }
 
     /* Collapsible advanced options */
     .adv-toggle {
       margin-top: 12px; width: 100%; background: var(--bg-card);
       border: 1px dashed rgba(255,255,255,0.16); border-radius: 12px;
-      padding: 10px; color: #cbd5e1; font-size: 0.81rem; font-weight: 600; cursor: pointer;
+      padding: 10px; color: #cbd5e1; font-size: 0.8rem; font-weight: 600; cursor: pointer;
     }
     .adv-panel {
       display: none; margin-top: 8px; padding: 10px 11px 12px;
@@ -121,9 +189,13 @@
       width: 100%; margin-top: 14px; padding: 14px 16px;
       border: none; border-radius: 14px;
       background: linear-gradient(135deg, #e50914, #8b5cf6);
-      color: #fff; font-size: 0.98rem; font-weight: 700;
+      color: #fff; font-size: 0.96rem; font-weight: 700;
       cursor: pointer; box-shadow: 0 8px 22px rgba(229,9,20,0.3);
       display: flex; align-items: center; justify-content: center; gap: 8px;
+    }
+    .cta-btn.retro-cta {
+      background: linear-gradient(135deg, #0284c7, #db2777);
+      box-shadow: 0 8px 22px rgba(14,165,233,0.3);
     }
     .cta-btn:active { transform: scale(0.985); }
     .cta-btn:disabled { opacity: 0.65; cursor: wait; }
@@ -133,7 +205,7 @@
     .results-bar {
       display: flex; align-items: center; justify-content: space-between;
       margin-bottom: 10px; padding: 8px 12px;
-      background: var(--bg-elev); border-radius: 12px; font-size: 0.82rem; color: #e2e8f0;
+      background: var(--bg-elev); border-radius: 12px; font-size: 0.8rem; color: #e2e8f0;
     }
     .movie-card {
       background: var(--bg-card); border: 1px solid var(--border);
@@ -141,28 +213,28 @@
       box-shadow: 0 10px 28px rgba(0,0,0,0.38);
     }
     .hero {
-      position: relative; min-height: 175px;
+      position: relative; min-height: 170px;
       background-size: cover; background-position: center;
       display: flex; align-items: flex-end; padding: 12px;
     }
     .hero::after {
       content: ""; position: absolute; inset: 0;
-      background: linear-gradient(180deg, rgba(11,13,20,0.15) 0%, rgba(20,24,36,0.88) 65%, #141824 100%);
+      background: linear-gradient(180deg, rgba(11,13,20,0.15) 0%, rgba(20,24,36,0.88) 65%, var(--bg-card) 100%);
     }
     .rank-tag {
       position: absolute; top: 10px; left: 10px; z-index: 3;
-      background: rgba(11,13,20,0.82); backdrop-filter: blur(8px);
-      border: 1px solid rgba(255,255,255,0.18);
-      padding: 4px 10px; border-radius: 99px; font-size: 0.74rem; font-weight: 800; color: #fff;
+      background: rgba(11,13,20,0.84); backdrop-filter: blur(8px);
+      border: 1px solid rgba(255,255,255,0.2);
+      padding: 4px 10px; border-radius: 99px; font-size: 0.73rem; font-weight: 800; color: #fff;
     }
     .hero-content { position: relative; z-index: 2; display: flex; gap: 12px; align-items: flex-end; width: 100%; }
     .poster {
-      width: 78px; height: 117px; object-fit: cover; border-radius: 10px;
+      width: 76px; height: 114px; object-fit: cover; border-radius: 10px;
       border: 1px solid rgba(255,255,255,0.2); flex-shrink: 0; background: var(--bg-elev);
     }
     .hero-meta { min-width: 0; flex: 1; }
-    .hero-meta h2 { margin: 0 0 6px; font-size: 1.08rem; line-height: 1.22; }
-    .badges { display: flex; flex-wrap: wrap; gap: 5px; font-size: 0.7rem; }
+    .hero-meta h2 { margin: 0 0 6px; font-size: 1.05rem; line-height: 1.22; }
+    .badges { display: flex; flex-wrap: wrap; gap: 5px; font-size: 0.69rem; }
     .badge { padding: 3px 7px; border-radius: 7px; background: rgba(255,255,255,0.12); font-weight: 600; }
     .badge.score { background: rgba(34,197,94,0.22); color: #86efac; }
     .badge.fr-badge { background: rgba(37,99,235,0.34); color: #bfdbfe; }
@@ -170,42 +242,41 @@
     .card-body { padding: 12px; }
     .why-box {
       background: rgba(139,92,246,0.12); border: 1px solid rgba(139,92,246,0.25);
-      border-radius: 10px; padding: 8px 10px; font-size: 0.79rem; color: #ddd6fe;
-      margin-bottom: 10px; line-height: 1.38;
+      border-radius: 10px; padding: 7px 10px; font-size: 0.78rem; color: #ddd6fe;
+      margin-bottom: 9px; line-height: 1.38;
     }
     .overview {
-      font-size: 0.85rem; line-height: 1.46; color: #d5dce9; margin: 0 0 6px;
+      font-size: 0.84rem; line-height: 1.46; color: #d5dce9; margin: 0 0 6px;
       display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;
     }
     .overview.expanded { display: block; -webkit-line-clamp: unset; }
     .more-txt {
-      background: none; border: none; color: #a78bfa; font-size: 0.77rem; font-weight: 600;
-      padding: 0; margin-bottom: 10px; cursor: pointer;
+      background: none; border: none; color: #a78bfa; font-size: 0.76rem; font-weight: 600;
+      padding: 0; margin-bottom: 9px; cursor: pointer;
     }
-    .credits { font-size: 0.77rem; color: var(--muted); margin-bottom: 10px; line-height: 1.4; }
+    .credits { font-size: 0.76rem; color: var(--muted); margin-bottom: 10px; line-height: 1.4; }
 
     /* Watch Providers & Stremio */
     .watch-box {
       background: var(--bg-elev); border: 1px solid var(--border);
       border-radius: 12px; padding: 10px; margin-bottom: 10px;
     }
-    .watch-title { font-size: 0.71rem; text-transform: uppercase; color: var(--muted); font-weight: 700; margin-bottom: 7px; }
+    .watch-title { font-size: 0.7rem; text-transform: uppercase; color: var(--muted); font-weight: 700; margin-bottom: 7px; }
     .prov-list { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
     .prov-item {
       display: inline-flex; align-items: center; gap: 5px;
       padding: 4px 8px 4px 4px; border-radius: 8px;
-      background: rgba(255,255,255,0.06); border: 1px solid var(--border); font-size: 0.74rem;
+      background: rgba(255,255,255,0.06); border: 1px solid var(--border); font-size: 0.73rem;
     }
     .prov-item.mine { border-color: rgba(34,197,94,0.6); background: rgba(34,197,94,0.16); color: #bbf7d0; }
     .prov-item img { width: 20px; height: 20px; border-radius: 5px; }
 
     .action-links { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
-    .action-links.single { grid-template-columns: 1fr; }
     .btn-link {
       width: 100%; min-height: 38px; padding: 8px 8px;
       border-radius: 10px; border: 1px solid var(--border);
       background: rgba(255,255,255,0.07); color: #fff;
-      font-size: 0.79rem; font-weight: 600;
+      font-size: 0.78rem; font-weight: 600;
       display: inline-flex; align-items: center; justify-content: center; gap: 5px;
       cursor: pointer; text-align: center;
     }
@@ -216,15 +287,14 @@
     }
     .btn-trailer { background: rgba(229,9,20,0.16); border-color: rgba(229,9,20,0.4); color: #fecaca; }
 
-    /* Feedback Buttons (4 equal tiles) */
     .act-btn {
-      width: 100%; min-height: 50px; padding: 6px 4px;
+      width: 100%; min-height: 48px; padding: 6px 4px;
       border-radius: 11px; border: 1px solid var(--border);
-      background: var(--bg-elev); font-size: 0.71rem; font-weight: 600;
+      background: var(--bg-elev); font-size: 0.7rem; font-weight: 600;
       display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
       cursor: pointer; color: #d5dce9;
     }
-    .act-btn span.ico { font-size: 1rem; }
+    .act-btn span.ico { font-size: 0.98rem; }
     .act-btn.fav.on { background: rgba(229,9,20,0.22); border-color: #e50914; color: #fecaca; }
     .act-btn.wl.on { background: rgba(59,130,246,0.22); border-color: #3b82f6; color: #bfdbfe; }
     .act-btn.seen.on { background: rgba(34,197,94,0.22); border-color: #22c55e; color: #bbf7d0; }
@@ -233,7 +303,7 @@
     .tabs-sub { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; margin-bottom: 12px; }
     .tabs-sub button {
       min-height: 40px; padding: 8px 4px; border-radius: 11px; border: 1px solid var(--border);
-      background: var(--bg-card); color: var(--muted); font-size: 0.78rem; font-weight: 600; cursor: pointer;
+      background: var(--bg-card); color: var(--muted); font-size: 0.77rem; font-weight: 600; cursor: pointer;
     }
     .tabs-sub button.active { background: var(--bg-elev); color: #fff; border-color: var(--accent-2); }
     .list-item {
@@ -243,8 +313,8 @@
     }
     .list-item img { width: 50px; height: 74px; border-radius: 8px; object-fit: cover; background: var(--bg-elev); flex-shrink: 0; }
     .list-item-info { flex: 1; min-width: 0; }
-    .list-item-info h4 { margin: 0 0 3px; font-size: 0.9rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .list-item-info p { margin: 0; font-size: 0.75rem; color: var(--muted); }
+    .list-item-info h4 { margin: 0 0 3px; font-size: 0.89rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .list-item-info p { margin: 0; font-size: 0.74rem; color: var(--muted); }
     .list-item-btns { display: flex; gap: 5px; }
     .mini-btn {
       width: 34px; height: 34px; border-radius: 9px; border: 1px solid var(--border);
@@ -252,13 +322,13 @@
       display: inline-flex; align-items: center; justify-content: center;
     }
 
-    /* Settings View */
+    /* Settings */
     .card-box {
       background: var(--bg-card); border: 1px solid var(--border);
       border-radius: 16px; padding: 14px; margin-bottom: 12px;
     }
-    .card-box h3 { margin: 0 0 6px; font-size: 0.98rem; }
-    .card-box p.hint { margin: 0 0 10px; font-size: 0.8rem; color: var(--muted); line-height: 1.45; }
+    .card-box h3 { margin: 0 0 6px; font-size: 0.96rem; }
+    .card-box p.hint { margin: 0 0 10px; font-size: 0.79rem; color: var(--muted); line-height: 1.45; }
     .field {
       width: 100%; padding: 11px 12px; border-radius: 11px;
       border: 1px solid var(--border); background: var(--bg-elev);
@@ -273,11 +343,9 @@
     .tmdb-steps {
       background: rgba(255,255,255,0.03); border: 1px solid var(--border);
       border-radius: 11px; padding: 10px 12px; margin-bottom: 10px;
-      font-size: 0.78rem; color: #cbd5e1; line-height: 1.5;
+      font-size: 0.77rem; color: #cbd5e1; line-height: 1.5;
     }
-    .switch-row {
-      display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 6px 0;
-    }
+    .switch-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 6px 0; }
     .switch { position: relative; width: 46px; height: 26px; flex-shrink: 0; }
     .switch input { opacity: 0; width: 0; height: 0; }
     .slider { position: absolute; inset: 0; border-radius: 99px; background: #2c344a; cursor: pointer; transition: 0.2s; }
@@ -289,29 +357,29 @@
     .switch input:checked + .slider::before { transform: translateX(20px); }
 
     .prov-check {
-      display: flex; align-items: center; gap: 7px; min-height: 44px;
-      padding: 7px 9px; border-radius: 11px;
+      display: flex; align-items: center; gap: 7px; min-height: 42px;
+      padding: 6px 8px; border-radius: 11px;
       background: var(--bg-elev); border: 1px solid var(--border);
-      font-size: 0.78rem; cursor: pointer;
+      font-size: 0.76rem; cursor: pointer;
     }
     .prov-check.checked { border-color: var(--green); background: rgba(34,197,94,0.14); }
-    .prov-check img { width: 22px; height: 22px; border-radius: 5px; flex-shrink: 0; }
+    .prov-check img { width: 21px; height: 21px; border-radius: 5px; flex-shrink: 0; }
     .prov-check span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
-    /* Bottom Nav */
+    /* Bottom Nav (4 tabs) */
     .bottom-nav {
       position: fixed; bottom: 0; left: 0; right: 0; z-index: 40;
-      display: grid; grid-template-columns: repeat(3, 1fr);
+      display: grid; grid-template-columns: repeat(4, 1fr);
       background: rgba(14,17,26,0.95); backdrop-filter: blur(16px);
       border-top: 1px solid var(--border);
-      padding: 7px 8px calc(7px + var(--safe-b));
+      padding: 7px 4px calc(7px + var(--safe-b));
     }
     .nav-btn {
       background: none; border: none; color: var(--muted);
       display: flex; flex-direction: column; align-items: center; gap: 2px;
-      font-size: 0.72rem; font-weight: 600; cursor: pointer; padding: 4px;
+      font-size: 0.69rem; font-weight: 600; cursor: pointer; padding: 4px 2px;
     }
-    .nav-btn span.ico { font-size: 1.2rem; }
+    .nav-btn span.ico { font-size: 1.18rem; }
     .nav-btn.active { color: #fff; }
 
     /* Modal Search */
@@ -327,25 +395,30 @@
       border-top: 1px solid var(--border); padding: 16px 14px calc(22px + var(--safe-b));
     }
     .modal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
-    .empty-state { text-align: center; padding: 26px 14px; color: var(--muted); font-size: 0.88rem; }
+    .empty-state { text-align: center; padding: 24px 14px; color: var(--muted); font-size: 0.87rem; }
     .toast {
       position: fixed; top: 64px; left: 50%; transform: translateX(-50%); z-index: 80;
       background: #1f2937; color: #fff; padding: 9px 15px; border-radius: 99px;
-      font-size: 0.8rem; font-weight: 600; border: 1px solid rgba(255,255,255,0.16);
+      font-size: 0.79rem; font-weight: 600; border: 1px solid rgba(255,255,255,0.16);
       box-shadow: 0 8px 24px rgba(0,0,0,0.5); display: none; white-space: nowrap;
     }
   </style>
 </head>
-<body>
+<body class="crt-on">
+  <div class="crt-overlay"></div>
+
   <header class="topbar">
-    <div class="brand">
-      <img src="./icon.svg" alt="CinéScope" />
-      <span>CinéScope</span>
-      <span class="fr">FR</span>
-    </div>
-    <div style="display:flex; gap:8px;">
-      <button class="icon-btn" id="btnOpenSearch" title="Rechercher">🔍</button>
-      <button class="icon-btn" id="btnQuickSettings" title="Paramètres">⚙️</button>
+    <div class="mire-bar"></div>
+    <div class="topbar-inner">
+      <div class="brand">
+        <img src="./icon.svg" alt="CinéScope" />
+        <span id="brandTitle">CinéScope</span>
+        <span class="fr" id="brandBadge">FR</span>
+      </div>
+      <div style="display:flex; gap:8px;">
+        <button class="icon-btn" id="btnOpenSearch" title="Rechercher">🔍</button>
+        <button class="icon-btn" id="btnQuickSettings" title="Paramètres">⚙️</button>
+      </div>
     </div>
   </header>
 
@@ -362,7 +435,7 @@
         <span style="font-size:1.1rem;">🔄</span>
       </div>
 
-      <div class="section-label">Temps disponible & Format</div>
+      <div class="section-label"><span>Temps disponible & Format</span></div>
       <div class="grid-3" id="timeChips">
         <button class="chip active" data-val="any">🎬 Tout format</button>
         <button class="chip" data-val="short_ep">⚡ &lt; 50m (Ép.)</button>
@@ -372,28 +445,36 @@
         <button class="chip" data-val="miniseries">📦 Mini-série</button>
       </div>
 
-      <div class="section-label">Humeur & Style</div>
+      <div class="section-label"><span>Humeur & Style (18 genres)</span></div>
       <div class="grid-2" id="moodChips">
         <button class="chip active" data-val="all">✨ Surprise / Tout</button>
         <button class="chip" data-val="comedy">😄 Comédie / Détente</button>
+        <button class="chip" data-val="adventure">🧭 Aventure / Évasion</button>
         <button class="chip" data-val="thriller">😰 Thriller / Suspense</button>
         <button class="chip" data-val="crime">🕵️ Policier / Intrigue</button>
+        <button class="chip" data-val="polar">🚬 Polar / Film noir</button>
+        <button class="chip" data-val="roadtrip">🚐 Road Trip</button>
         <button class="chip" data-val="truestory">📜 Histoire vraie</button>
         <button class="chip" data-val="truecrime">🩸 True Crime</button>
         <button class="chip" data-val="doc">🎥 Documentaire</button>
         <button class="chip" data-val="scifi">🚀 SF / Fantastique</button>
         <button class="chip" data-val="romance">❤️ Romantique / Ému</button>
         <button class="chip" data-val="horror">👻 Horreur / Frisson</button>
+        <button class="chip" data-val="history">⚔️ Historique / Guerre</button>
+        <button class="chip" data-val="anime">⛩️ Manga / Anime</button>
+        <button class="chip" data-val="cartoon">🎨 Dessin animé 2D</button>
+        <button class="chip" data-val="anim3d">🧊 Animation 3D</button>
+        <button class="chip" data-val="drama">🎭 Drame fort</button>
       </div>
 
-      <div class="section-label">Impact du scénario</div>
+      <div class="section-label"><span>Impact du scénario</span></div>
       <div class="grid-3" id="depthChips">
         <button class="chip subtle" data-val="light">🎈 Léger</button>
         <button class="chip subtle active" data-val="balanced">⚖️ Équilibré</button>
         <button class="chip subtle" data-val="deep">🧠 Fort & prenant</button>
       </div>
 
-      <div class="section-label">Origine du cinéma</div>
+      <div class="section-label"><span>Origine du cinéma</span></div>
       <div class="grid-2" id="originChips">
         <button class="chip subtle active" data-val="mix_fr">🇫🇷 Mix + Français</button>
         <button class="chip subtle" data-val="only_fr">🥐 100% Français</button>
@@ -403,7 +484,7 @@
 
       <button class="adv-toggle" id="btnToggleAdv">⚙️ Saison, Avec qui & Catalogue (Stremio / Abos)</button>
       <div class="adv-panel" id="advPanel">
-        <div class="section-label" style="margin-top:4px;">Ambiance de saison / Fêtes</div>
+        <div class="section-label" style="margin-top:4px;"><span>Ambiance de saison / Fêtes</span></div>
         <div class="grid-3" id="seasonChips">
           <button class="chip subtle active" data-val="auto" id="btnSeasonAuto">🔄 Auto</button>
           <button class="chip subtle" data-val="christmas">🎄 Noël</button>
@@ -413,7 +494,7 @@
           <button class="chip subtle" data-val="none">🚫 Neutre</button>
         </div>
 
-        <div class="section-label">Avec qui ?</div>
+        <div class="section-label"><span>Avec qui ?</span></div>
         <div class="grid-2" id="companyChips">
           <button class="chip subtle active" data-val="solo">🎧 Seul</button>
           <button class="chip subtle" data-val="couple">💑 En couple</button>
@@ -421,7 +502,7 @@
           <button class="chip subtle" data-val="family">👨‍👩‍👧 En famille</button>
         </div>
 
-        <div class="section-label">Catalogue ciblé</div>
+        <div class="section-label"><span>Catalogue ciblé</span></div>
         <div class="grid-3" id="sourceChips">
           <button class="chip subtle active" data-val="all_stremio">🟣 Abos + Stremio</button>
           <button class="chip subtle" data-val="my_subs">📺 Abos seuls</button>
@@ -434,6 +515,57 @@
       </button>
 
       <div class="reco-wrap" id="recoContainer"></div>
+    </section>
+
+    <!-- VUE NOSTALGIE TV -->
+    <section id="viewNostalgia" class="view">
+      <div class="retro-header">
+        <div class="retro-top">
+          <span class="retro-badge">TÉLÉ RÉTRO • ARCHIVES + TMDB</span>
+          <button class="chip" id="btnToggleCrt" style="width:auto; min-height:28px; padding:3px 10px; font-size:0.72rem;">📺 Effet CRT : ON</button>
+        </div>
+        <div style="font-size:0.84rem; color:#e2e8f0; font-weight:600;">Votre année de naissance :</div>
+        <div class="birth-row">
+          <button class="birth-btn" id="btnBirthMinus">−</button>
+          <input type="number" class="birth-input" id="birthYearInput" min="1945" max="2010" value="1979" />
+          <button class="birth-btn" id="btnBirthPlus">+</button>
+          <span style="font-size:0.75rem; color:#93c5fd; line-height:1.3;" id="eraSummary"></span>
+        </div>
+      </div>
+
+      <div class="section-label"><span>Époque ciblée</span></div>
+      <div class="grid-2" id="nostalgiaEraChips">
+        <button class="chip retro active" data-val="auto">🎯 Selon mon âge</button>
+        <button class="chip retro" data-val="70s">📻 Années 70 (ORTF/A2)</button>
+        <button class="chip retro" data-val="80s">🕹️ Années 80 (Récré A2/La 5)</button>
+        <button class="chip retro" data-val="90s">📼 Années 90 (Club Do/C+)</button>
+      </div>
+
+      <div class="section-label"><span>Programme & Chaîne culte</span></div>
+      <div class="grid-2" id="nostalgiaSlotChips">
+        <button class="chip retro active" data-val="youth">🎒 Mercredi Jeunesse (Tout)</button>
+        <button class="chip retro" data-val="clubdo">⛩️ Club Do / Anime 70-90</button>
+        <button class="chip retro" data-val="series5">📺 Séries La Cinq / TV</button>
+        <button class="chip retro" data-val="sunday_tf1">🎬 Film Dimanche Soir TF1</button>
+        <button class="chip retro" data-val="canal">🔐 Soirée Canal+ (Genre)</button>
+        <button class="chip retro" data-val="vhs">📼 Vidéo-Club VHS</button>
+      </div>
+
+      <div class="card-box" style="margin-top:12px; padding:10px 12px;">
+        <div class="switch-row" style="padding:0;">
+          <span style="font-size:0.8rem;">📻 Enrichir avec mes archives <strong>tv-retro</strong> (1975–1999)</span>
+          <label class="switch">
+            <input type="checkbox" id="chkUseArchive" checked />
+            <span class="slider"></span>
+          </label>
+        </div>
+      </div>
+
+      <button class="cta-btn retro-cta" id="btnNostalgiaGo">
+        <span>📺 Zapper vers 6 pépites d’époque</span>
+      </button>
+
+      <div class="reco-wrap" id="nostalgiaContainer"></div>
     </section>
 
     <!-- VUE MA LISTE -->
@@ -451,7 +583,7 @@
       <div class="card-box">
         <h3>🔑 Clé API TMDB (accès direct)</h3>
         <p class="hint">
-          Votre clé reste stockée uniquement dans votre téléphone. Vous pouvez ouvrir la page officielle TMDB directement ci-dessous :
+          Votre clé reste enregistrée uniquement dans votre téléphone.
         </p>
         <div class="tmdb-steps">
           1. Appuyez sur le bouton bleu ci-dessous et connectez-vous à TMDB.<br/>
@@ -485,9 +617,7 @@
 
       <div class="card-box">
         <h3>📺 Vos abonnements en France</h3>
-        <p class="hint">
-          Cochez vos plateformes pour repérer les films inclus dans vos abonnements.
-        </p>
+        <p class="hint">Cochez vos plateformes pour repérer les films inclus chez vous.</p>
         <button class="btn-link" id="btnRefreshProviders" style="margin-bottom:10px;">🔄 Actualiser les plateformes France</button>
         <div class="grid-2" id="providersGrid"></div>
       </div>
@@ -505,6 +635,7 @@
 
   <nav class="bottom-nav">
     <button class="nav-btn active" data-view="Discover"><span class="ico">🎬</span><span>Découvrir</span></button>
+    <button class="nav-btn" data-view="Nostalgia"><span class="ico">📺</span><span>Nostalgie</span></button>
     <button class="nav-btn" data-view="Lists"><span class="ico">📚</span><span>Ma Liste</span></button>
     <button class="nav-btn" data-view="Settings"><span class="ico">⚙️</span><span>Réglages</span></button>
   </nav>
@@ -517,7 +648,7 @@
         <button class="icon-btn" id="btnCloseSearch">✕</button>
       </div>
       <div style="display:flex; gap:8px; margin-bottom:12px;">
-        <input type="text" class="field" id="searchInput" placeholder="Ex: La Nuit du 12, Dahmer, Love Actually…" style="margin:0;" />
+        <input type="text" class="field" id="searchInput" placeholder="Ex: Goldorak, La Nuit du 12, Signé Cat's Eyes…" style="margin:0;" />
         <button class="icon-btn" id="btnRunSearch" style="width:46px; background:var(--accent);">➔</button>
       </div>
       <div id="searchResults"></div>
@@ -535,6 +666,9 @@
     const DEFAULT_STATE = {
       apiKey: '',
       useStremio: true,
+      birthYear: 1979,
+      crtEffect: true,
+      useTvArchive: true,
       myProviders: [8, 119, 381, 337, 234],
       providersCatalog: [],
       kwCache: {},
@@ -610,14 +744,10 @@
     }
 
     const filters = {
-      time: 'any',
-      mood: 'all',
-      depth: 'balanced',
-      origin: 'mix_fr',
-      season: 'auto',
-      company: 'solo',
-      source: 'all_stremio'
+      time: 'any', mood: 'all', depth: 'balanced',
+      origin: 'mix_fr', season: 'auto', company: 'solo', source: 'all_stremio'
     };
+    const nostalgiaFilters = { era: 'auto', slot: 'youth' };
 
     function getActiveSeasonKey() {
       return filters.season === 'auto' ? detectSeasonId() : filters.season;
@@ -639,36 +769,46 @@
       renderContext();
     });
 
-    function bindChipGroup(id, key, onChange) {
+    function bindChipGroup(id, targetObj, key, onChange) {
       const el = document.getElementById(id);
       el.addEventListener('click', (e) => {
         const btn = e.target.closest('.chip');
         if (!btn) return;
         el.querySelectorAll('.chip').forEach(c => c.classList.remove('active'));
         btn.classList.add('active');
-        filters[key] = btn.dataset.val;
+        targetObj[key] = btn.dataset.val;
         if (onChange) onChange();
       });
     }
-    bindChipGroup('timeChips', 'time');
-    bindChipGroup('moodChips', 'mood');
-    bindChipGroup('depthChips', 'depth');
-    bindChipGroup('originChips', 'origin');
-    bindChipGroup('seasonChips', 'season', renderContext);
-    bindChipGroup('companyChips', 'company');
-    bindChipGroup('sourceChips', 'source');
+    bindChipGroup('timeChips', filters, 'time');
+    bindChipGroup('moodChips', filters, 'mood');
+    bindChipGroup('depthChips', filters, 'depth');
+    bindChipGroup('originChips', filters, 'origin');
+    bindChipGroup('seasonChips', filters, 'season', renderContext);
+    bindChipGroup('companyChips', filters, 'company');
+    bindChipGroup('sourceChips', filters, 'source');
+    bindChipGroup('nostalgiaEraChips', nostalgiaFilters, 'era', updateEraSummary);
+    bindChipGroup('nostalgiaSlotChips', nostalgiaFilters, 'slot');
 
     document.getElementById('btnToggleAdv').addEventListener('click', () => {
       document.getElementById('advPanel').classList.toggle('open');
     });
 
-    // ============== NAVIGATION & UTILS ==============
+    // ============== NAVIGATION & ESTHÉTIQUE ==============
     function switchView(name) {
       document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
       document.getElementById('view' + name).classList.add('active');
       document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('active', b.dataset.view === name));
+
+      const isRetro = (name === 'Nostalgia');
+      document.body.classList.toggle('nostalgia-mode', isRetro);
+      document.body.classList.toggle('crt-on', isRetro && state.crtEffect);
+      document.getElementById('brandTitle').textContent = isRetro ? 'Télé Nostalgie' : 'CinéScope';
+      document.getElementById('brandBadge').textContent = isRetro ? '80/90' : 'FR';
+
       if (name === 'Lists') renderLists();
       if (name === 'Settings') renderSettings();
+      if (name === 'Nostalgia') updateEraSummary();
     }
     document.querySelectorAll('.nav-btn').forEach(btn => {
       btn.addEventListener('click', () => switchView(btn.dataset.view));
@@ -691,7 +831,6 @@
     async function tmdb(path, params = {}) {
       const key = (state.apiKey || '').trim();
       if (!key) throw new Error('NO_KEY');
-
       const isBearer = key.startsWith('eyJ') || key.includes('.');
       const url = new URL('https://api.themoviedb.org/3' + path);
       Object.entries(params).forEach(([k, v]) => {
@@ -776,10 +915,12 @@
       renderProvidersGrid();
     });
 
-    // ============== MOTEUR DE RECOMMANDATION (6 CHOIX) ==============
+    // ============== MOTEUR DÉCOUVRIR (18 STYLES) ==============
     const BATCH_SIZE = 6;
-    let currentQueue = [];
-    let currentIndex = 0;
+    const sessionQueues = {
+      discover: { queue: [], index: 0, containerId: 'recoContainer' },
+      nostalgia: { queue: [], index: 0, containerId: 'nostalgiaContainer' }
+    };
 
     async function findRecommendations() {
       if (!state.apiKey) {
@@ -798,11 +939,11 @@
             document.getElementById('recoContainer').innerHTML = `<div class="empty-state">Aucun coup de cœur ❤️ à revoir pour le moment.</div>`;
             return;
           }
-          currentQueue = [...state.favorites]
+          sessionQueues.discover.queue = [...state.favorites]
             .sort(() => Math.random() - 0.5)
             .map(f => ({ id: f.id, media_type: f.media_type, _reason: 'Un de vos coups de cœur à revoir ❤️' }));
-          currentIndex = 0;
-          await renderBatch();
+          sessionQueues.discover.index = 0;
+          await renderBatch('discover');
           return;
         }
 
@@ -813,12 +954,13 @@
         const activeSeasonKey = getActiveSeasonKey();
         const seasonInfo = SEASON_DATA[activeSeasonKey];
 
-        // Résolution parallèle des mots-clés nécessaires
-        const [kwTrueStory, kwTrueCrime, kwDeep, kwSeason] = await Promise.all([
+        const [kwTrueStory, kwTrueCrime, kwRoadTrip, kwPolar, kwAnim3d, kwSeason] = await Promise.all([
           filters.mood === 'truestory' ? getKeywordIds(['based on true story', 'biography']) : Promise.resolve([]),
           filters.mood === 'truecrime' ? getKeywordIds(['true crime', 'based on true story']) : Promise.resolve([]),
-          filters.depth === 'deep' ? getKeywordIds(['psychological', 'twist ending']) : Promise.resolve([]),
-          seasonInfo.keywords.length ? getKeywordIds(seasonInfo.keywords) : Promise.resolve([])
+          filters.mood === 'roadtrip'  ? getKeywordIds(['road trip', 'road movie']) : Promise.resolve([]),
+          filters.mood === 'polar'     ? getKeywordIds(['neo-noir', 'film noir', 'detective']) : Promise.resolve([]),
+          filters.mood === 'anim3d'    ? getKeywordIds(['3d animation', 'computer animation', 'cgi']) : Promise.resolve([]),
+          seasonInfo.keywords.length   ? getKeywordIds(seasonInfo.keywords) : Promise.resolve([])
         ]);
 
         const ctx = CONTEXT_PRESETS[currentCtxIdx];
@@ -829,12 +971,12 @@
             language: 'fr-FR',
             watch_region: 'FR',
             include_adult: 'false',
-            'vote_count.gte': (filters.origin === 'only_fr' || filters.mood === 'doc' || filters.mood === 'truecrime') ? 15 : 55,
+            'vote_count.gte': (filters.origin === 'only_fr' || ['doc','truecrime','polar','roadtrip'].includes(filters.mood)) ? 15 : 55,
             'vote_average.gte': filters.depth === 'deep' ? 6.6 : 5.7,
             page: Math.floor(Math.random() * 3) + 1
           };
 
-          if (filters.origin === 'only_fr') base.with_original_language = 'fr';
+          if (filters.origin === 'only_fr' && filters.mood !== 'anime') base.with_original_language = 'fr';
           if (filters.origin === 'gems') { base['vote_count.lte'] = 950; base['vote_average.gte'] = 6.7; }
 
           if (type === 'movie') {
@@ -860,24 +1002,48 @@
 
           const moodMap = {
             comedy: '35',
+            adventure: type === 'movie' ? '12' : '10759',
             thriller: type === 'movie' ? '53' : '80|9648|18',
             crime: '80|9648',
             doc: '99',
             scifi: type === 'movie' ? '878|14' : '10765',
             romance: type === 'movie' ? '10749|18' : '18|10749',
-            horror: type === 'movie' ? '27' : '9648|10765'
+            horror: type === 'movie' ? '27' : '9648|10765',
+            history: type === 'movie' ? '36|10752' : '10768|36',
+            drama: '18'
           };
 
           if (filters.mood === 'truestory') {
             const p = { ...base };
             if (kwTrueStory.length) p.with_keywords = kwTrueStory.join('|');
             else p.with_genres = '36|18|99';
-            queries.push({ type, params: p, tag: 'truestory' });
+            queries.push({ type, params: p, tag: 'main' });
           } else if (filters.mood === 'truecrime') {
-            queries.push({ type, params: { ...base, with_genres: '99,80' }, tag: 'truecrime' });
+            queries.push({ type, params: { ...base, with_genres: '99,80' }, tag: 'main' });
             const p2 = { ...base, with_genres: '80|18|9648' };
             if (kwTrueCrime.length) p2.with_keywords = kwTrueCrime.join('|');
-            queries.push({ type, params: p2, tag: 'truecrime' });
+            queries.push({ type, params: p2, tag: 'main' });
+          } else if (filters.mood === 'polar') {
+            const p = { ...base, with_genres: type === 'movie' ? '80,53' : '80,18' };
+            if (kwPolar.length) queries.push({ type, params: { ...base, with_genres: '80|53|18', with_keywords: kwPolar.join('|') }, tag: 'main' });
+            queries.push({ type, params: p, tag: 'main' });
+            if (filters.origin === 'mix_fr') queries.push({ type, params: { ...p, with_original_language: 'fr', page: 1 }, tag: 'fr' });
+          } else if (filters.mood === 'roadtrip') {
+            const p = { ...base };
+            if (kwRoadTrip.length) p.with_keywords = kwRoadTrip.join('|');
+            else p.with_genres = type === 'movie' ? '12|35|18' : '10759|18';
+            queries.push({ type, params: p, tag: 'main' });
+          } else if (filters.mood === 'anime') {
+            queries.push({ type, params: { ...base, with_genres: '16', with_original_language: 'ja', page: 1 }, tag: 'main' });
+            queries.push({ type, params: { ...base, with_genres: '16', with_original_language: 'ja', page: 2 }, tag: 'main' });
+          } else if (filters.mood === 'cartoon') {
+            queries.push({ type, params: { ...base, with_genres: '16', with_original_language: filters.origin === 'only_fr' ? 'fr' : 'fr|en' }, tag: 'main' });
+          } else if (filters.mood === 'anim3d') {
+            const p = { ...base, with_genres: '16' };
+            if (type === 'movie') p['primary_release_date.gte'] = '1998-01-01';
+            else p['first_air_date.gte'] = '2000-01-01';
+            if (kwAnim3d.length) p.with_keywords = kwAnim3d.join('|');
+            queries.push({ type, params: p, tag: 'main' });
           } else {
             const pMain = { ...base };
             if (filters.mood !== 'all' && moodMap[filters.mood]) pMain.with_genres = moodMap[filters.mood];
@@ -890,8 +1056,7 @@
             }
           }
 
-          // Requête saisonnière (Noël, Halloween, Été, Hiver…)
-          if (kwSeason.length && filters.mood !== 'truecrime' && filters.mood !== 'doc') {
+          if (kwSeason.length && !['truecrime','doc','anime','polar'].includes(filters.mood)) {
             const pSeason = { ...base, page: 1, with_keywords: kwSeason.join('|') };
             if (filters.mood !== 'all' && moodMap[filters.mood]) pSeason.with_genres = moodMap[filters.mood];
             queries.push({ type, params: pSeason, tag: 'season' });
@@ -920,7 +1085,7 @@
 
         let candidates = Array.from(dedup.values());
         if (!candidates.length) {
-          document.getElementById('recoContainer').innerHTML = `<div class="empty-state">Aucun titre trouvé avec ces critères exacts. Essayez d’élargir un filtre (Format ou Origine).</div>`;
+          document.getElementById('recoContainer').innerHTML = `<div class="empty-state">Aucun titre trouvé avec ces critères exacts. Essayez d’élargir un filtre.</div>`;
           return;
         }
 
@@ -944,22 +1109,17 @@
           }
 
           if (filters.mood === 'truecrime' && genres.includes(80) && genres.includes(99)) score += 14;
-
-          // Bonus saisonnier (plus fort si l'utilisateur a choisi explicitement Noël/Halloween/etc.)
-          if (item._fromSeason) {
-            score += (filters.season !== 'auto') ? 26 : 15;
-          } else if (seasonInfo.boostGenres.some(g => genres.includes(g))) {
-            score += 4;
-          }
+          if (item._fromSeason) score += (filters.season !== 'auto') ? 26 : 15;
+          else if (seasonInfo.boostGenres.some(g => genres.includes(g))) score += 4;
 
           score += Math.random() * 14;
           return { ...item, _score: score };
         });
 
         candidates.sort((a, b) => b._score - a._score);
-        currentQueue = candidates.slice(0, 36);
-        currentIndex = 0;
-        await renderBatch();
+        sessionQueues.discover.queue = candidates.slice(0, 36);
+        sessionQueues.discover.index = 0;
+        await renderBatch('discover');
 
       } catch (err) {
         if (err.message === 'BAD_KEY' || err.message === 'NO_KEY') {
@@ -974,6 +1134,284 @@
       }
     }
 
+    // ============== MODE NOSTALGIE + ARCHIVES TV-RETRO ==============
+    const TV_RETRO_BASE = 'https://xbodin2g.github.io/tv-retro/data/';
+    let tvRetroIndex = null;
+    const tvRetroYearCache = {};
+
+    function getEraWindow() {
+      const by = Math.min(2010, Math.max(1945, Number(state.birthYear) || 1979));
+      if (nostalgiaFilters.era === '70s') return { start: 1970, end: 1979, label: 'Années 70' };
+      if (nostalgiaFilters.era === '80s') return { start: 1980, end: 1989, label: 'Années 80' };
+      if (nostalgiaFilters.era === '90s') return { start: 1990, end: 1999, label: 'Années 90' };
+
+      const slot = nostalgiaFilters.slot;
+      if (slot === 'youth' || slot === 'clubdo') {
+        return { start: by + 4, end: by + 13, label: `Enfance ${by + 4}–${by + 13}` };
+      }
+      if (slot === 'series5' || slot === 'sunday_tf1') {
+        return { start: by + 5, end: by + 20, label: `Époque ${by + 5}–${by + 20}` };
+      }
+      return { start: by + 10, end: by + 23, label: `Ado/Jeune adulte ${by + 10}–${by + 23}` };
+    }
+
+    function updateEraSummary() {
+      const by = Number(document.getElementById('birthYearInput').value) || 1979;
+      state.birthYear = by;
+      saveState();
+      const childStart = by + 4, childEnd = by + 13;
+      let refs = 'TV Rétro & Cinéma culte';
+      if (by <= 1973) refs = 'Visiteurs du Mercredi, Île aux Enfants, Goldorak';
+      else if (by <= 1983) refs = 'Récré A2, Croque Vacances, Youpi ! La 5, Club Dorothée';
+      else if (by <= 1992) refs = 'Club Dorothée, Minikeums, KD2A, Ciné Dimanche';
+      else refs = 'Séries & animation cultes des années 2000';
+      document.getElementById('eraSummary').innerHTML = `Enfance <strong>${childStart}–${childEnd}</strong><br/>${refs}`;
+    }
+
+    document.getElementById('birthYearInput').onchange = updateEraSummary;
+    document.getElementById('btnBirthMinus').onclick = () => {
+      const inp = document.getElementById('birthYearInput');
+      inp.value = Math.max(1945, (Number(inp.value) || 1979) - 1);
+      updateEraSummary();
+    };
+    document.getElementById('btnBirthPlus').onclick = () => {
+      const inp = document.getElementById('birthYearInput');
+      inp.value = Math.min(2010, (Number(inp.value) || 1979) + 1);
+      updateEraSummary();
+    };
+    document.getElementById('btnToggleCrt').onclick = () => {
+      state.crtEffect = !state.crtEffect;
+      saveState();
+      document.body.classList.toggle('crt-on', state.crtEffect);
+      document.getElementById('btnToggleCrt').textContent = `📺 Effet CRT : ${state.crtEffect ? 'ON' : 'OFF'}`;
+    };
+    document.getElementById('chkUseArchive').onchange = (e) => {
+      state.useTvArchive = e.target.checked;
+      saveState();
+    };
+
+    function cleanArchiveTitle(raw) {
+      let s = String(raw || '').trim();
+      s = s.replace(/^\d{1,2}[h:]\d{2}\s*[-–:]\s*/i, '');
+      s = s.replace(/^(ciné-club|les dossiers de l'écran|le film du dimanche|jeudi cinéma|dessin animé|série)\s*:\s*/i, '');
+      s = s.replace(/\s*\([^)]*\)\s*/g, ' ');
+      if (s.includes(' - ')) {
+        const parts = s.split(' - ');
+        if (parts[0].trim().length >= 3) s = parts[0];
+      }
+      return s.replace(/\s+/g, ' ').trim();
+    }
+
+    const EXCLUDE_TV_RE = /(journal|jt |météo|actualit|messe|seigneur|orthodox|protestant|bible|israël|sport|stade 2|téléfoot|tiercé|loto|tirage|guy lux|réponse à tout|caméra|fermeture|fin des|horaires|publicit|flash|24 heures sur|dernière|i\.n\.f\.|chambre|débat|assemblée|politique|météorolog)/i;
+    const YOUTH_BLOCK_RE = /(récré|dorothée|croque|vitamine|petits loups|amuse 3|youpi|visiteurs du mercredi|île aux enfants|minikeums|télévisator|disney club|cabou cadin|samdynamite|avant l'école|bonhomme)/i;
+
+    async function fetchTvRetroCandidates(win, slot) {
+      try {
+        if (!tvRetroIndex) {
+          const ctrl = new AbortController();
+          setTimeout(() => ctrl.abort(), 3500);
+          const r = await fetch(TV_RETRO_BASE, { signal: ctrl.signal });
+          if (!r.ok) return [];
+          tvRetroIndex = await r.json();
+        }
+        const availYears = Object.keys(tvRetroIndex.years || {})
+          .map(Number)
+          .filter(y => y >= Math.max(1975, win.start) && y <= Math.min(1999, win.end));
+        if (!availYears.length) return [];
+
+        // Piocher 2 années au hasard dans la fenêtre
+        const pickedYears = [...availYears].sort(() => Math.random() - 0.5).slice(0, 2);
+        const yearDatas = await Promise.all(pickedYears.map(async (y) => {
+          if (tvRetroYearCache[y]) return tvRetroYearCache[y];
+          try {
+            const ctrl = new AbortController();
+            setTimeout(() => ctrl.abort(), 4500);
+            const r = await fetch(`${TV_RETRO_BASE}${y}.json`, { signal: ctrl.signal });
+            if (!r.ok) return null;
+            const json = await r.json();
+            tvRetroYearCache[y] = json;
+            return json;
+          } catch { return null; }
+        }));
+
+        const pool = [];
+        for (const yData of yearDatas.filter(Boolean)) {
+          const dateEntries = Object.values(yData.dates || {}).sort(() => Math.random() - 0.5).slice(0, 14);
+          for (const dObj of dateEntries) {
+            const [dd, mm, yyyy] = (dObj.date || '').split('-').map(Number);
+            const isSunday = yyyy ? new Date(yyyy, mm - 1, dd).getDay() === 0 : false;
+
+            for (const p of (dObj.programs || [])) {
+              const title = p.title || '';
+              const desc = p.description || '';
+              const ch = p.channel || '';
+              const time = p.time || '';
+
+              if (slot === 'youth' || slot === 'clubdo') {
+                if (YOUTH_BLOCK_RE.test(title) && Array.isArray(p.segments) && p.segments.length) {
+                  for (const seg of p.segments) {
+                    const segTitle = cleanArchiveTitle(seg.title || seg.raw);
+                    if (segTitle.length >= 3 && !EXCLUDE_TV_RE.test(segTitle)) {
+                      pool.push({ query: segTitle, year: yyyy, channel: ch, date: dObj.date, time, block: title, expectedType: 'tv' });
+                    }
+                  }
+                } else if (/dessin animé|animation/i.test(desc) && !EXCLUDE_TV_RE.test(title)) {
+                  pool.push({ query: cleanArchiveTitle(title), year: yyyy, channel: ch, date: dObj.date, time, block: '', expectedType: 'tv' });
+                }
+              } else if (slot === 'series5') {
+                if ((/série|feuilleton/i.test(desc) || (/la cinq|m6|tf1|antenne 2/i.test(ch) && /épisode/i.test(desc))) && !EXCLUDE_TV_RE.test(title)) {
+                  pool.push({ query: cleanArchiveTitle(title), year: yyyy, channel: ch, date: dObj.date, time, block: '', expectedType: 'tv' });
+                }
+              } else if (slot === 'sunday_tf1') {
+                const isPrime = time >= '20:00' && time <= '21:30';
+                if (/film/i.test(desc) && !/téléfilm/i.test(desc) && (isSunday || isPrime || /tf1|antenne 2/i.test(ch)) && !EXCLUDE_TV_RE.test(title)) {
+                  pool.push({ query: cleanArchiveTitle(title), year: yyyy, channel: ch, date: dObj.date, time, block: 'Cinéma TV', expectedType: 'movie' });
+                }
+              } else if (slot === 'canal' || slot === 'vhs') {
+                const isCanal = /canal/i.test(ch);
+                if ((isCanal || time >= '20:30') && /film/i.test(desc) && !/téléfilm/i.test(desc) && !EXCLUDE_TV_RE.test(title)) {
+                  pool.push({ query: cleanArchiveTitle(title), year: yyyy, channel: ch, date: dObj.date, time, block: isCanal ? 'Soirée Canal+' : 'Ciné Soirée', expectedType: 'movie' });
+                }
+              }
+            }
+          }
+        }
+
+        // Chercher jusqu'à 5 titres uniques sur TMDB en vérifiant que la date correspond à l'époque
+        const uniquePool = Array.from(new Map(pool.map(x => [x.query.toLowerCase(), x])).values())
+          .sort(() => Math.random() - 0.5)
+          .slice(0, 6);
+
+        const matched = await Promise.all(uniquePool.map(async (entry) => {
+          try {
+            const res = await tmdb('/search/multi', { query: entry.query, language: 'fr-FR', include_adult: 'false' });
+            const hit = (res.results || []).find(r => {
+              if (r.media_type !== 'movie' && r.media_type !== 'tv') return false;
+              const ry = Number((r.release_date || r.first_air_date || '').slice(0, 4));
+              return !ry || ry <= entry.year + 1;
+            });
+            if (!hit || (!hit.poster_path && !hit.backdrop_path)) return null;
+            return {
+              ...hit,
+              _archiveInfo: `📡 Archive TV : ${entry.channel} • ${entry.date}${entry.time ? ' à ' + entry.time : ''}${entry.block ? ' (' + entry.block + ')' : ''}`,
+              _score: 999
+            };
+          } catch { return null; }
+        }));
+
+        return matched.filter(Boolean);
+      } catch {
+        return [];
+      }
+    }
+
+    async function findNostalgiaRecommendations() {
+      if (!state.apiKey) {
+        showToast('Configurez d’abord votre clé TMDB');
+        switchView('Settings');
+        return;
+      }
+
+      const btn = document.getElementById('btnNostalgiaGo');
+      btn.disabled = true;
+      btn.innerHTML = '<span>📺 Recherche dans vos souvenirs TV & TMDB…</span>';
+
+      try {
+        const win = getEraWindow();
+        const slot = nostalgiaFilters.slot;
+        const startDate = `${Math.max(1965, win.start - 2)}-01-01`;
+        const endDate = `${Math.min(2008, win.end)}-12-31`;
+
+        const queries = [];
+        const baseTv = {
+          language: 'fr-FR', watch_region: 'FR', include_adult: 'false',
+          'first_air_date.gte': startDate, 'first_air_date.lte': endDate,
+          'vote_count.gte': 15, sort_by: 'popularity.desc',
+          page: Math.floor(Math.random() * 3) + 1
+        };
+        const baseMov = {
+          language: 'fr-FR', watch_region: 'FR', include_adult: 'false',
+          'primary_release_date.gte': startDate, 'primary_release_date.lte': endDate,
+          'vote_count.gte': 40, sort_by: 'popularity.desc',
+          page: Math.floor(Math.random() * 3) + 1
+        };
+
+        if (slot === 'youth') {
+          queries.push({ type: 'tv', params: { ...baseTv, with_genres: '16', with_original_language: 'ja' } });
+          queries.push({ type: 'tv', params: { ...baseTv, with_genres: '16', with_original_language: 'fr|en' } });
+          queries.push({ type: 'movie', params: { ...baseMov, with_genres: '16|10751', page: 1 } });
+        } else if (slot === 'clubdo') {
+          queries.push({ type: 'tv', params: { ...baseTv, with_genres: '16', with_original_language: 'ja', page: 1 } });
+          queries.push({ type: 'tv', params: { ...baseTv, with_genres: '16', with_original_language: 'ja', page: 2 } });
+          queries.push({ type: 'movie', params: { ...baseMov, with_genres: '16', with_original_language: 'ja', 'vote_count.gte': 15, page: 1 } });
+        } else if (slot === 'series5') {
+          queries.push({ type: 'tv', params: { ...baseTv, with_genres: '10759|80|18|10765|35', without_genres: '16' } });
+          queries.push({ type: 'tv', params: { ...baseTv, with_original_language: 'fr', without_genres: '16', page: 1 } });
+        } else if (slot === 'sunday_tf1') {
+          queries.push({ type: 'movie', params: { ...baseMov, with_genres: '35|12|10751|28', with_original_language: 'fr', 'vote_count.gte': 25 } });
+          queries.push({ type: 'movie', params: { ...baseMov, with_genres: '35|12|10751|28' } });
+        } else if (slot === 'canal') {
+          queries.push({ type: 'movie', params: { ...baseMov, with_genres: '53|80|878|18', 'vote_average.gte': 6.6 } });
+          queries.push({ type: 'movie', params: { ...baseMov, with_genres: '53|80|35', with_original_language: 'fr', 'vote_count.gte': 20 } });
+        } else if (slot === 'vhs') {
+          queries.push({ type: 'movie', params: { ...baseMov, with_genres: '28|27|878|12' } });
+        }
+
+        const [archiveHits, tmdbResults] = await Promise.all([
+          state.useTvArchive ? fetchTvRetroCandidates(win, slot) : Promise.resolve([]),
+          Promise.all(queries.map(q =>
+            tmdb(`/discover/${q.type}`, q.params)
+              .then(d => (d.results || []).map(item => ({ ...item, media_type: q.type })))
+              .catch(() => [])
+          ))
+        ]);
+
+        const seenMap = new Set(state.seen.map(x => `${x.media_type}_${x.id}`));
+        const rejMap = new Set(state.rejectedIds);
+        const dedup = new Map();
+
+        archiveHits.forEach(item => {
+          const uid = `${item.media_type}_${item.id}`;
+          if (!seenMap.has(uid) && !rejMap.has(uid)) dedup.set(uid, item);
+        });
+
+        tmdbResults.flat().forEach(item => {
+          const uid = `${item.media_type}_${item.id}`;
+          if (!item.poster_path && !item.backdrop_path) return;
+          if (seenMap.has(uid) || rejMap.has(uid)) return;
+          if (!dedup.has(uid)) {
+            dedup.set(uid, {
+              ...item,
+              _score: (item.vote_average || 6) * 8 + (item.original_language === 'fr' ? 12 : 0) + Math.random() * 14,
+              _reason: `Époque ${win.label} • Ambiance TV Rétro`
+            });
+          }
+        });
+
+        let candidates = Array.from(dedup.values()).sort((a, b) => (b._score || 0) - (a._score || 0));
+        if (!candidates.length) {
+          document.getElementById('nostalgiaContainer').innerHTML = `<div class="empty-state">Aucun titre trouvé pour ce créneau. Essayez un autre créneau ou décennie.</div>`;
+          return;
+        }
+
+        sessionQueues.nostalgia.queue = candidates.slice(0, 36);
+        sessionQueues.nostalgia.index = 0;
+        await renderBatch('nostalgia');
+
+      } catch (err) {
+        if (err.message === 'BAD_KEY' || err.message === 'NO_KEY') {
+          showToast('Clé TMDB invalide ou manquante.');
+          switchView('Settings');
+        } else {
+          document.getElementById('nostalgiaContainer').innerHTML = `<div class="empty-state">Erreur (${esc(err.message)}).</div>`;
+        }
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = '<span>📺 Zapper vers 6 pépites d’époque</span>';
+      }
+    }
+
+    // ============== AFFICHAGE DES 6 CARTES ==============
     async function fetchDetailCardData(item) {
       return tmdb(`/${item.media_type}/${item.id}`, {
         language: 'fr-FR',
@@ -982,48 +1420,51 @@
       }).then(detail => ({ item, detail })).catch(() => null);
     }
 
-    async function renderBatch() {
-      const box = document.getElementById('recoContainer');
-      const slice = currentQueue.slice(currentIndex, currentIndex + BATCH_SIZE);
+    async function renderBatch(modeKey) {
+      const qObj = sessionQueues[modeKey];
+      const box = document.getElementById(qObj.containerId);
+      const slice = qObj.queue.slice(qObj.index, qObj.index + BATCH_SIZE);
       if (!slice.length) {
-        box.innerHTML = `<div class="empty-state">Fin de cette sélection ! Appuyez sur « Proposer 6 choix sur mesure » pour relancer.</div>`;
+        box.innerHTML = `<div class="empty-state">Fin de cette sélection ! Relancez une recherche pour découvrir d'autres titres.</div>`;
         return;
       }
 
-      box.innerHTML = `<div class="empty-state">⏳ Chargement de vos ${slice.length} fiches, plateformes & liens Stremio…</div>`;
+      box.innerHTML = `<div class="empty-state">⏳ Chargement de vos ${slice.length} fiches & liens Stremio…</div>`;
       const enriched = (await Promise.all(slice.map(fetchDetailCardData))).filter(Boolean);
-      currentIndex += slice.length;
+      qObj.index += slice.length;
 
       const sKey = getActiveSeasonKey();
-      const sLabel = sKey !== 'none' ? ` • ${SEASON_DATA[sKey].label}` : '';
+      const sLabel = (modeKey === 'discover' && sKey !== 'none') ? ` • ${SEASON_DATA[sKey].label}` : '';
 
       box.innerHTML = `
         <div class="results-bar">
-          <span>🎯 <strong>${enriched.length} propositions</strong> trouvées${sLabel}</span>
-          <span style="color:var(--muted); font-size:0.75rem;">Faites défiler ↓</span>
+          <span>🎯 <strong>${enriched.length} propositions</strong>${sLabel}</span>
+          <span style="color:var(--muted); font-size:0.74rem;">Faites défiler ↓</span>
         </div>
-        <div id="cardsList"></div>
-        <button class="cta-btn" id="btnMoreBatch" style="background:var(--bg-elev); box-shadow:none; border:1px solid var(--border); margin-top:6px;">
+        <div class="cards-list"></div>
+        <button class="cta-btn btn-more-batch" style="background:var(--bg-elev); box-shadow:none; border:1px solid var(--border); margin-top:6px;">
           <span>🔄 Voir 6 autres propositions</span>
         </button>
       `;
 
-      const listEl = document.getElementById('cardsList');
+      const listEl = box.querySelector('.cards-list');
       enriched.forEach((entry, idx) => {
-        listEl.appendChild(buildCardElement(entry.item, entry.detail, idx + 1));
+        listEl.appendChild(buildCardElement(entry.item, entry.detail, idx + 1, modeKey));
       });
 
-      document.getElementById('btnMoreBatch').onclick = async () => {
-        if (currentIndex < currentQueue.length) {
-          await renderBatch();
+      box.querySelector('.btn-more-batch').onclick = async () => {
+        if (qObj.index < qObj.queue.length) {
+          await renderBatch(modeKey);
           box.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        } else if (modeKey === 'nostalgia') {
+          await findNostalgiaRecommendations();
         } else {
           await findRecommendations();
         }
       };
     }
 
-    function buildCardElement(item, detail, rankNum) {
+    function buildCardElement(item, detail, rankNum, modeKey) {
       const type = item.media_type;
       const title = detail.title || detail.name || 'Titre inconnu';
       const origTitle = detail.original_title || detail.original_name || '';
@@ -1065,9 +1506,9 @@
           </div>`;
         }).join('') + `</div>`;
       } else if (rentList.length) {
-        provHtml = `<div style="font-size:0.76rem; color:var(--muted); margin-bottom:7px;">Location/achat : ${rentList.slice(0,3).map(r => esc(r.provider_name)).join(', ')}.</div>`;
+        provHtml = `<div style="font-size:0.75rem; color:var(--muted); margin-bottom:7px;">Location/achat : ${rentList.slice(0,3).map(r => esc(r.provider_name)).join(', ')}.</div>`;
       } else {
-        provHtml = `<div style="font-size:0.76rem; color:var(--muted); margin-bottom:7px;">Non inclus sur les plateformes SVOD France.</div>`;
+        provHtml = `<div style="font-size:0.75rem; color:var(--muted); margin-bottom:7px;">Non inclus sur les plateformes SVOD France.</div>`;
       }
 
       const stremioType = type === 'movie' ? 'movie' : 'series';
@@ -1079,8 +1520,6 @@
       const whyParts = [ctx.label];
       if (item._fromSeason && sKey !== 'none') whyParts.push(`Ambiance ${SEASON_DATA[sKey].label}`);
       if (isFr) whyParts.push('Francophone 🇫🇷');
-      if (filters.mood === 'truecrime') whyParts.push('Affaire criminelle');
-      if (filters.mood === 'truestory') whyParts.push('Histoire vraie');
       if (myMatches.length) whyParts.push(`Sur ${myMatches.map(m => m.provider_name).join(', ')}`);
       const whyText = item._reason || whyParts.join(' • ');
 
@@ -1114,7 +1553,7 @@
         </div>
 
         <div class="card-body">
-          <div class="why-box">✨ ${esc(whyText)}</div>
+          ${item._archiveInfo ? `<div class="archive-tag">${esc(item._archiveInfo)}</div>` : `<div class="why-box">✨ ${esc(whyText)}</div>`}
           <p class="overview">${esc(overview)}</p>
           ${overview.length > 140 ? `<button class="more-txt">Lire le résumé complet ↓</button>` : ''}
           <div class="credits">${genres ? `<strong>Genres :</strong> ${esc(genres)}<br/>` : ''}${crewLine}</div>
@@ -1127,7 +1566,7 @@
               ${frProv.link ? `<a class="btn-link" href="${frProv.link}" target="_blank" rel="noopener">📺 Plateformes</a>` : ''}
               ${trailerUrl ? `<a class="btn-link btn-trailer" href="${trailerUrl}" target="_blank" rel="noopener">🎬 Bande-annonce</a>` : ''}
             </div>
-            ${state.useStremio ? `<div style="text-align:right; margin-top:5px;"><a href="${stremioWeb}" target="_blank" rel="noopener" style="font-size:0.72rem; color:var(--muted); text-decoration:underline;">Stremio Web ↗</a></div>` : ''}
+            ${state.useStremio ? `<div style="text-align:right; margin-top:5px;"><a href="${stremioWeb}" target="_blank" rel="noopener" style="font-size:0.71rem; color:var(--muted); text-decoration:underline;">Stremio Web ↗</a></div>` : ''}
           </div>
 
           <div class="grid-4">
@@ -1155,12 +1594,12 @@
       };
 
       const replaceWithNext = async () => {
-        if (currentIndex < currentQueue.length) {
-          const nextItem = currentQueue[currentIndex++];
+        const qObj = sessionQueues[modeKey] || sessionQueues.discover;
+        if (qObj.index < qObj.queue.length) {
+          const nextItem = qObj.queue[qObj.index++];
           const entry = await fetchDetailCardData(nextItem);
           if (entry) {
-            const newCard = buildCardElement(entry.item, entry.detail, rankNum);
-            card.replaceWith(newCard);
+            card.replaceWith(buildCardElement(entry.item, entry.detail, rankNum, modeKey));
             return;
           }
         }
@@ -1201,15 +1640,8 @@
 
     function toggleListItem(listName, item) {
       const idx = state[listName].findIndex(x => x.id === item.id && x.media_type === item.media_type);
-      if (idx >= 0) {
-        state[listName].splice(idx, 1);
-        saveState();
-        return false;
-      } else {
-        state[listName].unshift(item);
-        saveState();
-        return true;
-      }
+      if (idx >= 0) { state[listName].splice(idx, 1); saveState(); return false; }
+      state[listName].unshift(item); saveState(); return true;
     }
 
     // ============== VUE MA LISTE ==============
@@ -1256,10 +1688,10 @@
     }
 
     window.openFromList = async (media_type, id) => {
-      currentQueue = [{ id, media_type }];
-      currentIndex = 0;
+      sessionQueues.discover.queue = [{ id, media_type }];
+      sessionQueues.discover.index = 0;
       switchView('Discover');
-      await renderBatch();
+      await renderBatch('discover');
     };
     window.removeFromList = (tab, media_type, id) => {
       state[tab] = state[tab].filter(x => !(x.id === id && x.media_type === media_type));
@@ -1361,10 +1793,16 @@
     };
 
     document.getElementById('btnRecommend').addEventListener('click', findRecommendations);
+    document.getElementById('btnNostalgiaGo').addEventListener('click', findNostalgiaRecommendations);
 
     // ============== INIT ==============
+    document.getElementById('birthYearInput').value = state.birthYear || 1979;
+    document.getElementById('chkUseArchive').checked = state.useTvArchive !== false;
+    document.getElementById('btnToggleCrt').textContent = `📺 Effet CRT : ${state.crtEffect ? 'ON' : 'OFF'}`;
     renderContext();
     updateCounts();
+    updateEraSummary();
+
     if (!state.apiKey) {
       document.getElementById('recoContainer').innerHTML = `
         <div class="card-box" style="margin-top:8px; text-align:center;">
