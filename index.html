@@ -23,7 +23,6 @@
     button, input { font-family:inherit; color:inherit; }
     a { color:inherit; text-decoration:none; }
 
-    /* Mode Nostalgie & Effet CRT visible */
     body.nostalgia-mode { --bg:#0b101b; --bg-card:#131a2d; --bg-elev:#1b2440; --border:rgba(56,189,248,0.22); }
     .crt-overlay {
       display:none; pointer-events:none; position:fixed; inset:0; z-index:90;
@@ -688,7 +687,14 @@
         let types = ['movie', 'tv'];
         if (filters.time === 'short_movie' || filters.time === 'long_movie') types = ['movie'];
         if (filters.time === 'series' || filters.time === 'short_ep' || filters.time === 'miniseries') types = ['tv'];
+
         const activeSeasonKey = getActiveSeasonKey(), seasonInfo = SEASON_DATA[activeSeasonKey];
+        const isAnimMood = ['anime', 'cartoon', 'anim3d'].includes(filters.mood);
+        const isFamily = filters.company === 'family';
+        const allowSeasonQuery = seasonInfo.keywords.length && (
+          (filters.season !== 'auto' && filters.season !== 'none') ||
+          (filters.season === 'auto' && (filters.mood === 'all' || isFamily))
+        );
 
         const [kwTrueStory, kwTrueCrime, kwRoadTrip, kwPolar, kwAnim3d, kwSeason] = await Promise.all([
           filters.mood === 'truestory' ? getKeywordIds(['based on true story', 'biography']) : Promise.resolve([]),
@@ -696,7 +702,7 @@
           filters.mood === 'roadtrip'  ? getKeywordIds(['road trip', 'road movie']) : Promise.resolve([]),
           filters.mood === 'polar'     ? getKeywordIds(['neo-noir', 'film noir', 'detective']) : Promise.resolve([]),
           filters.mood === 'anim3d'    ? getKeywordIds(['3d animation', 'computer animation', 'cgi']) : Promise.resolve([]),
-          seasonInfo.keywords.length   ? getKeywordIds(seasonInfo.keywords) : Promise.resolve([])
+          allowSeasonQuery             ? getKeywordIds(seasonInfo.keywords) : Promise.resolve([])
         ]);
 
         const ctx = CONTEXT_PRESETS[currentCtxIdx], queries = [];
@@ -717,7 +723,16 @@
             if (filters.time === 'short_ep') base['with_runtime.lte'] = 48;
             if (filters.time === 'miniseries') base.with_type = '2';
           }
-          if (filters.company === 'family') { base.without_genres = '27,53'; if (type === 'movie') base.with_genres = '10751|16|12|35'; }
+
+          // Isolation stricte : pas de dessins animés ni programmes enfants hors modes dédiés
+          if (isFamily) {
+            base.without_genres = '27,53';
+            if (type === 'movie') base.with_genres = '10751|16|12|35';
+          } else if (!isAnimMood) {
+            const adultOnly = ['thriller','crime','polar','horror','drama','truecrime'].includes(filters.mood);
+            base.without_genres = adultOnly ? '16,10762,10751' : '16,10762';
+          }
+
           if ((filters.source === 'my_subs' || !state.useStremio) && state.myProviders.length) {
             base.with_watch_providers = state.myProviders.join('|'); base.with_watch_monetization_types = 'flatrate|free|ads';
           }
@@ -758,13 +773,13 @@
           } else {
             const pMain = { ...base };
             if (filters.mood !== 'all' && moodMap[filters.mood]) pMain.with_genres = moodMap[filters.mood];
-            else if (filters.depth === 'light') pMain.with_genres = '35|10751|12|16';
+            else if (filters.depth === 'light') pMain.with_genres = '35|12';
             else if (filters.depth === 'deep') pMain.with_genres = '18|53|9648|80|99';
             queries.push({ type, params:pMain, tag:'main' });
             if (filters.origin === 'mix_fr') queries.push({ type, params:{ ...pMain, with_original_language:'fr', 'vote_count.gte':15, page:1 }, tag:'fr' });
           }
 
-          if (kwSeason.length && !['truecrime','doc','anime','polar'].includes(filters.mood)) {
+          if (kwSeason.length && allowSeasonQuery) {
             const pSeason = { ...base, page:1, with_keywords:kwSeason.join('|') };
             if (filters.mood !== 'all' && moodMap[filters.mood]) pSeason.with_genres = moodMap[filters.mood];
             queries.push({ type, params:pSeason, tag:'season' });
@@ -778,7 +793,9 @@
         const seenMap = new Set(state.seen.map(x => `${x.media_type}_${x.id}`)), rejMap = new Set(state.rejectedIds), dedup = new Map();
         resultsList.flat().forEach(item => {
           const uid = `${item.media_type}_${item.id}`;
+          const genres = item.genre_ids || [];
           if ((!item.poster_path && !item.backdrop_path) || seenMap.has(uid) || rejMap.has(uid)) return;
+          if (!isAnimMood && !isFamily && (genres.includes(16) || genres.includes(10762))) return;
           const prev = dedup.get(uid);
           if (!prev || item._fromSeason) dedup.set(uid, { ...item, _fromSeason:item._fromSeason || prev?._fromSeason });
         });
@@ -789,14 +806,17 @@
         candidates = candidates.map(item => {
           let score = (item.vote_average || 6) * 8; const genres = item.genre_ids || [];
           if (item.original_language === 'fr') score += (filters.origin === 'mix_fr') ? 15 : (filters.origin === 'only_fr' ? 24 : 4);
-          genres.forEach(gid => { score += (state.genreAffinity[gid] || 0) * 3; });
+          genres.forEach(gid => {
+            if (!isAnimMood && !isFamily && [16, 10751, 10762].includes(gid)) return;
+            score += Math.max(-5, Math.min(5, state.genreAffinity[gid] || 0)) * 2.5;
+          });
           if (ctx.period === 'night' && ctx.dayType === 'work' && item.media_type === 'tv') score += 6;
           if (ctx.dayType === 'weekend' && filters.depth === 'deep' && item.vote_average >= 7.3) score += 9;
           if (filters.depth === 'deep') { if (genres.some(g => [18,53,80,9648,99].includes(g))) score += 10; if (item.vote_average >= 7.4) score += 7; }
-          else if (filters.depth === 'light' && genres.some(g => [35,10751,16,12,10749].includes(g))) score += 10;
+          else if (filters.depth === 'light' && genres.some(g => [35,12,10749].includes(g))) score += 9;
           if (filters.mood === 'truecrime' && genres.includes(80) && genres.includes(99)) score += 14;
-          if (item._fromSeason) score += (filters.season !== 'auto') ? 26 : 15;
-          else if (seasonInfo.boostGenres.some(g => genres.includes(g))) score += 4;
+          if (item._fromSeason) score += (filters.season !== 'auto') ? 22 : 9;
+          else if (allowSeasonQuery && seasonInfo.boostGenres.some(g => genres.includes(g))) score += 3;
           return { ...item, _score:score + Math.random() * 14 };
         }).sort((a, b) => b._score - a._score);
 
@@ -1062,7 +1082,9 @@
       const enriched = (await Promise.all(slice.map(fetchDetailCardData))).filter(Boolean);
       qObj.index += slice.length;
 
-      const sKey = getActiveSeasonKey(), sLabel = (modeKey === 'discover' && sKey !== 'none') ? ` • ${SEASON_DATA[sKey].label}` : '';
+      const sKey = getActiveSeasonKey();
+      const showSeason = (modeKey === 'discover' && sKey !== 'none' && (filters.season !== 'auto' || filters.mood === 'all' || filters.company === 'family'));
+      const sLabel = showSeason ? ` • ${SEASON_DATA[sKey].label}` : '';
       box.innerHTML = `
         <div class="results-bar"><span>🎯 <strong>${enriched.length} propositions</strong>${sLabel}</span><span style="color:var(--muted); font-size:0.74rem;">Faites défiler ↓</span></div>
         <div class="cards-list"></div>
@@ -1190,7 +1212,9 @@
 
       card.querySelector('.act-no').onclick = async () => {
         state.rejectedIds.push(`${type}_${detail.id}`); if (state.rejectedIds.length > 350) state.rejectedIds.shift();
-        miniItem.genres.forEach(gid => { state.genreAffinity[gid] = (state.genreAffinity[gid] || 0) - 1; });
+        if (modeKey === 'discover') {
+          miniItem.genres.forEach(gid => { state.genreAffinity[gid] = Math.max(-5, Math.min(5, (state.genreAffinity[gid] || 0) - 1)); });
+        }
         saveState(); showToast('Noté ! Remplacé par une autre proposition.'); await replaceWithNext();
       };
       card.querySelector('.act-seen').onclick = async () => {
@@ -1199,7 +1223,9 @@
       };
       card.querySelector('.act-fav').onclick = () => {
         const added = toggleListItem('favorites', miniItem); card.querySelector('.act-fav').classList.toggle('on', added);
-        if (added) miniItem.genres.forEach(gid => { state.genreAffinity[gid] = (state.genreAffinity[gid] || 0) + 2; });
+        if (added && modeKey === 'discover') {
+          miniItem.genres.forEach(gid => { state.genreAffinity[gid] = Math.max(-5, Math.min(5, (state.genreAffinity[gid] || 0) + 1)); });
+        }
         saveState(); showToast(added ? 'Ajouté aux coups de cœur ❤️' : 'Retiré des coups de cœur');
       };
       card.querySelector('.act-wl').onclick = () => {
