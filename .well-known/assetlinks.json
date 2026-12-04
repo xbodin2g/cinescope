@@ -1,0 +1,8 @@
+[{
+      "relation": ["delegate_permission/common.handle_all_urls"],
+      "target": {
+        "namespace": "android_app",
+        "package_name": "io.github.xbodin2g.cinescope",
+        "sha256_cert_fingerprints": ["7E:6F:6D:33:27:CF:FF:95:EA:E2:CA:CF:35:E2:94:6D:0F:07:88:6F:E0:32:06:A2:0B:A5:99:A7:52:C2:E4:21"]
+      }
+    }]
