@@ -1,7 +1,7 @@
 {
-  "name": "CinéScope FR - Quoi regarder",
-  "short_name": "CinéScope",
-  "description": "Recommandations intelligentes de films, séries, histoires vraies et documentaires en français",
+  "name": "QVTV - Quoi Voir à la TV",
+  "short_name": "QVTV",
+  "description": "Quoi Voir à la TV : recommandations de films, séries, documentaires et mode Télé Rétro",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
