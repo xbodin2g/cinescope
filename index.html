@@ -277,15 +277,19 @@
         <button class="chip" data-val="miniseries">📦 Mini-série</button>
       </div>
 
-      <div class="section-label"><span>Humeur & Style (18 genres)</span></div>
+      <div class="section-label"><span>Humeur & Style (24 genres)</span></div>
       <div class="grid-2" id="moodChips">
         <button class="chip active" data-val="all">✨ Surprise / Tout</button>
         <button class="chip" data-val="comedy">😄 Comédie / Détente</button>
+        <button class="chip" data-val="action">💥 Action / Castagne</button>
         <button class="chip" data-val="adventure">🧭 Aventure / Évasion</button>
+        <button class="chip" data-val="superhero">🦸 Super-héros</button>
         <button class="chip" data-val="thriller">😰 Thriller / Suspense</button>
         <button class="chip" data-val="crime">🕵️ Policier / Intrigue</button>
         <button class="chip" data-val="polar">🚬 Polar / Film noir</button>
+        <button class="chip" data-val="mindfuck">🧩 Cerveau / À twist</button>
         <button class="chip" data-val="roadtrip">🚐 Road Trip</button>
+        <button class="chip" data-val="survival">🌪️ Survie / Catastrophe</button>
         <button class="chip" data-val="truestory">📜 Histoire vraie</button>
         <button class="chip" data-val="truecrime">🩸 True Crime</button>
         <button class="chip" data-val="doc">🎥 Documentaire</button>
@@ -293,6 +297,8 @@
         <button class="chip" data-val="romance">❤️ Romantique / Ému</button>
         <button class="chip" data-val="horror">👻 Horreur / Frisson</button>
         <button class="chip" data-val="history">⚔️ Historique / Guerre</button>
+        <button class="chip" data-val="western">🤠 Western</button>
+        <button class="chip" data-val="music">🎶 Musique / Musical</button>
         <button class="chip" data-val="anime">⛩️ Manga / Anime</button>
         <button class="chip" data-val="cartoon">🎨 Dessin animé 2D</button>
         <button class="chip" data-val="anim3d">🧊 Animation 3D</button>
@@ -460,7 +466,7 @@
         <button class="icon-btn" id="btnCloseSearch">✕</button>
       </div>
       <div style="display:flex; gap:8px; margin-bottom:12px;">
-        <input type="text" class="field" id="searchInput" placeholder="Ex: Se7en, Goldorak, La Nuit du 12…" style="margin:0;" />
+        <input type="text" class="field" id="searchInput" placeholder="Ex: The Dark Knight, Se7en, Goldorak…" style="margin:0;" />
         <button class="icon-btn" id="btnRunSearch" style="width:46px; background:var(--accent);">➔</button>
       </div>
       <div id="searchResults"></div>
@@ -669,22 +675,24 @@
       nostalgia:{ queue:[], index:0, containerId:'nostalgiaContainer' }
     };
 
-    // Genres stricts pour le mode Découvrir
-    const SERIOUS_MOODS = ['thriller','crime','polar','horror','truecrime','drama','history'];
-    const NO_COMEDY_MOODS = ['thriller','polar','horror','truecrime','drama','history','doc'];
+    const SERIOUS_MOODS = ['thriller','crime','polar','horror','truecrime','drama','history','survival','mindfuck'];
+    const NO_COMEDY_MOODS = ['thriller','polar','horror','truecrime','drama','history','doc','survival','mindfuck'];
+    const FR_MIX_MOODS = ['all','comedy','action','adventure','thriller','crime','polar','truestory','doc','romance','history','drama','music'];
 
     function passesMoodStrictGuard(item, mood, depth, isFamily) {
       const g = item.genre_ids || [];
       const isAnimMood = ['anime','cartoon','anim3d'].includes(mood);
       if (!isAnimMood && !isFamily && (g.includes(16) || g.includes(10762))) return false;
-      if (g.includes(10766) || g.includes(10767)) return false; // Jamais de soap/talk-show
+      if (g.includes(10766) || g.includes(10767)) return false;
 
-      // Rejet strict des comédies si on a demandé un genre sérieux (ou si Scénario fort sur genre tendu)
       if (NO_COMEDY_MOODS.includes(mood) && g.includes(35)) return false;
-      if (['crime','adventure','scifi','truestory'].includes(mood) && depth === 'deep' && g.includes(35)) return false;
+      if (['crime','adventure','scifi','truestory','action','western'].includes(mood) && depth === 'deep' && g.includes(35)) return false;
       if (mood === 'thriller' && g.includes(10751)) return false;
       if (mood === 'romance' && (g.includes(27) || g.includes(80))) return false;
       if (mood === 'doc' && !g.includes(99)) return false;
+      if (mood === 'music' && g.includes(99)) return false;
+      if (mood === 'western' && !g.includes(37)) return false;
+      if (mood === 'action' && !g.includes(28) && !g.includes(10759)) return false;
       if (mood === 'anime' && (!g.includes(16) || item.original_language !== 'ja')) return false;
       if (mood === 'cartoon' && (!g.includes(16) || item.original_language === 'ja')) return false;
       if (mood === 'anim3d' && !g.includes(16)) return false;
@@ -716,22 +724,26 @@
           (filters.season === 'auto' && (mood === 'all' || isFamily))
         );
 
-        const [kwTrueStory, kwTrueCrime, kwRoadTrip, kwPolar, kwAnim3d, kwThrillerTv, kwSeason] = await Promise.all([
+        const [kwTrueStory, kwTrueCrime, kwRoadTrip, kwPolar, kwAnim3d, kwThrillerTv, kwSuperhero, kwSurvival, kwMindfuck, kwMusicTv, kwSeason] = await Promise.all([
           mood === 'truestory' ? getKeywordIds(['based on true story', 'biography']) : Promise.resolve([]),
           mood === 'truecrime' ? getKeywordIds(['true crime', 'serial killer']) : Promise.resolve([]),
           mood === 'roadtrip'  ? getKeywordIds(['road trip', 'road movie']) : Promise.resolve([]),
           mood === 'polar'     ? getKeywordIds(['neo-noir', 'film noir', 'detective']) : Promise.resolve([]),
           mood === 'anim3d'    ? getKeywordIds(['3d animation', 'computer animation', 'cgi']) : Promise.resolve([]),
           (mood === 'thriller' || mood === 'horror') ? getKeywordIds(mood === 'thriller' ? ['thriller', 'suspense', 'psychological thriller'] : ['horror', 'supernatural', 'slasher']) : Promise.resolve([]),
-          allowSeasonQuery ? getKeywordIds(seasonInfo.keywords) : Promise.resolve([])
+          mood === 'superhero' ? getKeywordIds(['superhero']) : Promise.resolve([]),
+          mood === 'survival'  ? getKeywordIds(['survival', 'disaster', 'post-apocalyptic']) : Promise.resolve([]),
+          mood === 'mindfuck'  ? getKeywordIds(['plot twist', 'time loop', 'psychological thriller']) : Promise.resolve([]),
+          mood === 'music'     ? getKeywordIds(['musical', 'rock star', 'singer']) : Promise.resolve([]),
+          allowSeasonQuery     ? getKeywordIds(seasonInfo.keywords) : Promise.resolve([])
         ]);
 
         const ctx = CONTEXT_PRESETS[currentCtxIdx], queries = [];
         for (const type of types) {
           const minVotes = depth === 'deep'
-            ? (filters.origin === 'only_fr' || mood === 'doc' ? 40 : 250)
-            : (filters.origin === 'only_fr' || ['doc','truecrime','polar','roadtrip'].includes(mood) ? 20 : 100);
-          const minNote = depth === 'deep' ? 7.0 : (depth === 'balanced' ? 6.2 : 5.8);
+            ? (filters.origin === 'only_fr' || ['doc','western'].includes(mood) ? 40 : 220)
+            : (filters.origin === 'only_fr' || ['doc','truecrime','polar','roadtrip','western','music'].includes(mood) ? 20 : 95);
+          const minNote = (mood === 'mindfuck' || depth === 'deep') ? 6.9 : (depth === 'balanced' ? 6.2 : 5.8);
 
           const base = {
             language:'fr-FR', watch_region:'FR', include_adult:'false',
@@ -741,7 +753,7 @@
             page:Math.floor(Math.random() * 2) + 1
           };
           if (filters.origin === 'only_fr' && mood !== 'anime') base.with_original_language = 'fr';
-          if (filters.origin === 'gems') { base['vote_count.gte'] = 40; base['vote_count.lte'] = 900; base['vote_average.gte'] = 6.9; }
+          if (filters.origin === 'gems') { base['vote_count.gte'] = 35; base['vote_count.lte'] = 900; base['vote_average.gte'] = 6.9; }
 
           if (type === 'movie') {
             if (filters.time === 'short_movie') { base['with_runtime.gte'] = 65; base['with_runtime.lte'] = 102; }
@@ -753,18 +765,18 @@
             if (filters.time === 'miniseries') base.with_type = '2';
           }
 
-          // Construction stricte des exclusions
           const excl = [];
           if (isFamily) {
             excl.push('27','53','80');
             if (type === 'movie') base.with_genres = '10751|16|12|35';
           } else {
             if (!isAnimMood) excl.push('16','10762');
-            if (type === 'tv') excl.push('10764','10766','10767'); // Pas de télé-réalité, soap, talk-show
+            if (type === 'tv') excl.push('10764','10766','10767');
             if (SERIOUS_MOODS.includes(mood)) excl.push('10751');
-            if (NO_COMEDY_MOODS.includes(mood) || (['crime','adventure','scifi','truestory'].includes(mood) && depth === 'deep')) {
+            if (NO_COMEDY_MOODS.includes(mood) || (['crime','adventure','scifi','truestory','action','western'].includes(mood) && depth === 'deep')) {
               excl.push('35');
             }
+            if (mood === 'music') excl.push('99');
           }
           if (excl.length) base.without_genres = Array.from(new Set(excl)).join(',');
 
@@ -775,6 +787,7 @@
 
           const moodMap = {
             comedy:'35',
+            action:type === 'movie' ? '28' : '10759',
             adventure:type === 'movie' ? '12' : '10759',
             thriller:type === 'movie' ? '53' : '80|9648',
             crime:'80|9648',
@@ -783,10 +796,32 @@
             romance:type === 'movie' ? '10749' : '10749|18',
             horror:type === 'movie' ? '27' : '9648|10765',
             history:type === 'movie' ? '36|10752' : '10768',
+            western:'37',
             drama:'18'
           };
 
-          if (mood === 'truestory') {
+          if (mood === 'superhero') {
+            const p = { ...base, page:Math.floor(Math.random() * 2) + 1 };
+            if (kwSuperhero.length) p.with_keywords = kwSuperhero.join('|');
+            else p.with_genres = type === 'movie' ? '28,878' : '10759,10765';
+            queries.push({ type, params:p, tag:'kw' });
+          } else if (mood === 'survival') {
+            const p = { ...base };
+            if (kwSurvival.length) p.with_keywords = kwSurvival.join('|');
+            else p.with_genres = type === 'movie' ? '12|53|18' : '10759|18';
+            queries.push({ type, params:p, tag:'kw' });
+          } else if (mood === 'mindfuck') {
+            const p = { ...base };
+            if (kwMindfuck.length) p.with_keywords = kwMindfuck.join('|');
+            else p.with_genres = type === 'movie' ? '53|9648|878' : '9648|10765';
+            queries.push({ type, params:p, tag:'kw' });
+          } else if (mood === 'music') {
+            if (type === 'movie') {
+              queries.push({ type:'movie', params:{ ...base, with_genres:'10402' }, tag:'main' });
+            } else if (kwMusicTv.length) {
+              queries.push({ type:'tv', params:{ ...base, with_keywords:kwMusicTv.join('|') }, tag:'kw' });
+            }
+          } else if (mood === 'truestory') {
             const p = { ...base }; if (kwTrueStory.length) p.with_keywords = kwTrueStory.join('|'); else p.with_genres = '36|18|99';
             queries.push({ type, params:p, tag:'main' });
           } else if (mood === 'truecrime') {
@@ -819,12 +854,10 @@
             else if (depth === 'deep') pMain.with_genres = type === 'movie' ? '53|18|80|9648' : '80|9648|18';
             queries.push({ type, params:pMain, tag:'main' });
 
-            // Requête dédiée par mots-clés pour Thriller/Horreur TV (car TMDB TV n'a pas d'ID 53/27)
             if (type === 'tv' && kwThrillerTv.length && (mood === 'thriller' || mood === 'horror')) {
               queries.push({ type:'tv', params:{ ...base, with_keywords:kwThrillerTv.join('|'), page:1 }, tag:'kw' });
             }
-
-            if (filters.origin === 'mix_fr') {
+            if (filters.origin === 'mix_fr' && FR_MIX_MOODS.includes(mood)) {
               queries.push({ type, params:{ ...pMain, with_original_language:'fr', 'vote_count.gte':35, 'vote_average.gte':6.4, page:1 }, tag:'fr' });
             }
           }
@@ -852,36 +885,30 @@
         let candidates = Array.from(dedup.values());
         if (!candidates.length) { document.getElementById('recoContainer').innerHTML = `<div class="empty-state">Aucun titre exact trouvé avec ces filtres. Essayez d’élargir un peu (ex : Format ou Origine).</div>`; return; }
 
-        // Scoring de pertinence stricte
         const primaryTargetGenres = {
-          comedy:[35], adventure:[12,10759], thriller:[53,9648,80], crime:[80,9648],
-          polar:[80,53], doc:[99], scifi:[878,14,10765], romance:[10749],
-          horror:[27,9648], history:[36,10752,10768], drama:[18]
+          comedy:[35], action:[28,10759], adventure:[12,10759], superhero:[28,878,12,14],
+          thriller:[53,9648,80], crime:[80,9648], polar:[80,53], mindfuck:[53,9648,878,18],
+          survival:[12,53,18,28], doc:[99], scifi:[878,14,10765], romance:[10749],
+          horror:[27,9648], history:[36,10752,10768], western:[37], music:[10402], drama:[18]
         };
 
         candidates = candidates.map(item => {
           let score = (item.vote_average || 6) * 7;
           const g = item.genre_ids || [];
 
-          // Pertinence au style demandé
           const targets = primaryTargetGenres[mood] || [];
           const matchCount = targets.filter(tid => g.includes(tid)).length;
-          score += matchCount * 16;
+          score += matchCount * 15;
           if (item._fromKw) score += 14;
 
-          // Bonus français équilibré (sans écraser les meilleurs internationaux)
           if (item.original_language === 'fr') score += (filters.origin === 'mix_fr') ? 7 : (filters.origin === 'only_fr' ? 22 : 2);
 
-          // Affinités apprises (bornées)
           g.forEach(gid => {
             if (!isAnimMood && !isFamily && [16, 10751, 10762].includes(gid)) return;
             score += Math.max(-4, Math.min(4, state.genreAffinity[gid] || 0)) * 2;
           });
 
-          // Fiabilité par nombre de votes
           if (item.vote_count > 1000) score += 6;
-
-          // Contexte & scénario
           if (ctx.period === 'night' && ctx.dayType === 'work' && item.media_type === 'tv') score += 4;
           if (depth === 'deep') {
             if (g.some(x => [18,53,80,9648,99].includes(x))) score += 8;
