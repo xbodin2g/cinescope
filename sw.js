@@ -1,4 +1,4 @@
-const CACHE_NAME = 'cinescope-v6';
+const CACHE_NAME = 'cinescope-v7';
 const ASSETS = ['./', './index.html', './manifest.json', './icon.svg'];
 
 self.addEventListener('install', (event) => {
