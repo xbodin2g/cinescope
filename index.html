@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#0b0d14" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>CinéScope FR</title>
+  <title>QVTV - Quoi Voir à la TV</title>
   <link rel="manifest" href="./manifest.json" />
   <link rel="icon" href="./icon.svg" type="image/svg+xml" />
   <style>
@@ -244,8 +244,8 @@
     <div class="mire-bar"></div>
     <div class="topbar-inner">
       <div class="brand">
-        <img src="./icon.svg" alt="CinéScope" />
-        <span id="brandTitle">CinéScope</span>
+        <img src="./icon.svg" alt="QVTV" />
+        <span id="brandTitle">QVTV</span>
         <span class="fr" id="brandBadge">FR</span>
       </div>
       <div style="display:flex; gap:8px;">
@@ -569,7 +569,7 @@
       const isRetro = (name === 'Nostalgia');
       document.body.classList.toggle('nostalgia-mode', isRetro);
       document.body.classList.toggle('crt-on', isRetro && state.crtEffect);
-      document.getElementById('brandTitle').textContent = isRetro ? 'Télé Nostalgie' : 'CinéScope';
+      document.getElementById('brandTitle').textContent = isRetro ? 'QVTV Rétro' : 'QVTV';
       document.getElementById('brandBadge').textContent = isRetro ? '70-90' : 'FR';
       if (name === 'Lists') renderLists();
       if (name === 'Settings') renderSettings();
@@ -1405,7 +1405,7 @@
     document.getElementById('btnResetTaste').onclick = () => { state.genreAffinity = {}; state.rejectedIds = []; saveState(); renderSettings(); showToast('Préférences réinitialisées.'); };
     document.getElementById('btnExportData').onclick = () => {
       const blob = new Blob([JSON.stringify({ ...state, apiKey:undefined }, null, 2)], { type:'application/json' });
-      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'cinescope-sauvegarde.json'; a.click();
+      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'qvtv-sauvegarde.json'; a.click();
     };
 
     document.getElementById('btnRecommend').addEventListener('click', findRecommendations);
@@ -1415,7 +1415,7 @@
     document.getElementById('chkUseArchive').checked = state.useTvArchive !== false;
     syncCrtButton(); renderContext(); updateCounts(); updateEraSummary();
     if (!state.apiKey) {
-      document.getElementById('recoContainer').innerHTML = `<div class="card-box" style="margin-top:8px; text-align:center;"><h3>👋 Bienvenue sur CinéScope FR</h3><p class="hint">Configurez votre clé API TMDB en 30 secondes (accès direct dans les Réglages).</p><button class="cta-btn" style="margin-top:4px; padding:12px;" onclick="switchView('Settings')">🔑 Configurer ma clé TMDB</button></div>`;
+      document.getElementById('recoContainer').innerHTML = `<div class="card-box" style="margin-top:8px; text-align:center;"><h3>👋 Bienvenue sur QVTV</h3><p class="hint">Configurez votre clé API TMDB en 30 secondes (accès direct dans les Réglages).</p><button class="cta-btn" style="margin-top:4px; padding:12px;" onclick="switchView('Settings')">🔑 Configurer ma clé TMDB</button></div>`;
     }
   </script>
 </body>
