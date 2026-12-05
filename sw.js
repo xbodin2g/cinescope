@@ -1,4 +1,4 @@
-const CACHE_NAME = 'qvtv-v10';
+const CACHE_NAME = 'qvtv-v12';
 const ASSETS = ['./', './index.html', './manifest.json', './icon.svg'];
 
 self.addEventListener('install', (event) => {
