@@ -384,13 +384,15 @@
     function findInLocalRealDebrid(title, origTitle, year) {
       if (!state.useRd) return null;
       const cat = state.rdCatalog || []; if (!cat.length) return null;
-      const candTitles = [title, origTitle, title.split(':')[0]].map(normTitle).filter((s) => s.length >= 2);
+      const candTitles = [title, origTitle, title.split(':')[0], origTitle.split(':')[0]].map(normTitle).filter((s) => s.length >= 2);
       const uniq = [...new Set(candTitles)];
       return cat.find((it) => {
         const hay = ' ' + it.n + ' ';
         return uniq.some((ct) => {
-          if (ct.length <= 4 && year && !hay.includes(' ' + year + ' ')) return false;
-          return hay.includes(' ' + ct + ' ');
+          if (ct.length <= 4) return year ? (hay.includes(' ' + ct + ' ') && hay.includes(' ' + year + ' ')) : false;
+          if (hay.includes(' ' + ct + ' ')) return true;
+          const words = ct.split(' ').filter((w) => w.length >= 3);
+          return words.length >= 3 && words.every((w) => hay.includes(' ' + w + ' '));
         });
       }) || null;
     }
@@ -757,7 +759,7 @@
         const jfHit = state.useJellyfin ? findInLocalJellyfin(cleaned, rawTitle, '', '', '') : null;
         const jfBase = cleanJfBase(), sid = state.jellyfinServerId ? `&serverId=${encodeURIComponent(state.jellyfinServerId)}` : '';
         const rdHit = findInLocalRealDebrid(cleaned, rawTitle, meta.year);
-        slot.innerHTML = `<div class="card-box" style="border-color:rgba(56,189,248,0.4);"><div class="archive-btn" style="cursor:default;"><span>${esc(archInfo)}</span></div><h3 style="margin-bottom:6px;">${esc(rawTitle)}</h3>${desc?`<p class="hint" style="color:#d5dce9;">${esc(desc)}</p>`:`<p class="hint">Programme TV d’époque absent de TMDB.</p>`}<div class="action-links" style="margin-top:10px;">${jfHit&&jfBase?`<a class="btn-link btn-jellyfin found" href="${jfBase}/web/index.html#/details?id=${jfHit.id}${sid}" target="_blank" rel="noopener">✅ Dispo sur votre Jellyfin • Ouvrir ↗</a>`:''}${rdHit?`<a class="btn-link" style="grid-column:1/-1;background:linear-gradient(135deg,#d97706,#ea580c);border-color:transparent;" href="${rdHit.u}" target="_blank" rel="noopener">🟠 Dispo sur Real-Debrid • Lire ↗</a>`:''}${state.useStremio?`<a class="btn-link btn-stremio" href="${stUrl}">🟣 Chercher dans Stremio</a>`:''}<a class="btn-link btn-trailer" href="${ytUrl}" target="_blank" rel="noopener">▶ Voir sur YouTube ↗</a><a class="btn-link" href="${inaUrl}" target="_blank" rel="noopener">🏛️ Archives INA ↗</a></div></div>`;
+        slot.innerHTML = `<div class="card-box" style="border-color:rgba(56,189,248,0.4);"><div class="archive-btn" style="cursor:default;"><span>${esc(archInfo)}</span></div><h3 style="margin-bottom:6px;">${esc(rawTitle)}</h3>${desc?`<p class="hint" style="color:#d5dce9;">${esc(desc)}</p>`:`<p class="hint">Programme TV d’époque absent de TMDB.</p>`}<div class="action-links" style="margin-top:10px;">${jfHit&&jfBase?`<a class="btn-link btn-jellyfin found" href="${jfBase}/web/index.html#/details?id=${jfHit.id}${sid}" target="_blank" rel="noopener">✅ Dispo sur votre Jellyfin • Ouvrir ↗</a>`:''}${rdHit?`<a class="btn-link" style="grid-column:1/-1;background:linear-gradient(135deg,#d97706,#ea580c);border-color:transparent;" href="${rdHit.u}" target="_blank" rel="noopener">${rdHit.d?'🟠 Dispo sur Real-Debrid • Lire ↗':'🟠 Dispo sur Real-Debrid (Torrent) ↗'}</a>`:''}${state.useStremio?`<a class="btn-link btn-stremio" href="${stUrl}">🟣 Chercher dans Stremio</a>`:''}<a class="btn-link btn-trailer" href="${ytUrl}" target="_blank" rel="noopener">▶ Voir sur YouTube ↗</a><a class="btn-link" href="${inaUrl}" target="_blank" rel="noopener">🏛️ Archives INA ↗</a></div></div>`;
       }
     }
 
@@ -841,20 +843,15 @@
         </div>`;
 
       const linksBox = card.querySelector('.action-links');
-
-      // Bouton Real-Debrid : affiché UNIQUEMENT si trouvé dans les fichiers débridés importés
       const rdHit = findInLocalRealDebrid(title, orig, yr);
       if (rdHit) {
         const rdBtn = document.createElement('a');
         rdBtn.className = 'btn-link'; rdBtn.href = rdHit.u; rdBtn.target = '_blank'; rdBtn.rel = 'noopener';
-        rdBtn.style.gridColumn = '1/-1';
-        rdBtn.style.background = 'linear-gradient(135deg,#d97706,#ea580c)';
-        rdBtn.style.borderColor = 'transparent';
-        rdBtn.textContent = '🟠 Dispo sur Real-Debrid • Lire ↗';
+        rdBtn.style.gridColumn = '1/-1'; rdBtn.style.background = 'linear-gradient(135deg,#d97706,#ea580c)'; rdBtn.style.borderColor = 'transparent';
+        rdBtn.textContent = rdHit.d ? '🟠 Dispo sur Real-Debrid • Lire ↗' : '🟠 Dispo sur Real-Debrid (Torrent) ↗';
         linksBox.prepend(rdBtn);
       }
 
-      // Bouton Jellyfin : affiché UNIQUEMENT si trouvé dans Jellyfin
       if (state.useJellyfin && jfBase) {
         checkJellyfinItem(title, orig, detail.id, imdbId, type).then((jfHit) => {
           if (!jfHit) return;
@@ -926,13 +923,14 @@
       const box = document.createElement('div');
       box.className = 'card-box'; box.id = 'rdSettingsBox';
       box.innerHTML = `
-        <h3>🟠 Real-Debrid (Mes fichiers débridés)</h3>
-        <p class="hint">Importez vos téléchargements Real-Debrid (le bouton n’apparaît sur une fiche que si vous possédez le fichier).</p>
+        <h3>🟠 Real-Debrid (Torrents & Téléchargements)</h3>
+        <p class="hint">Exportez vos <strong>Torrents</strong> (bibliothèque complète) et/ou <strong>Liens directs</strong> : QVTV les fusionne automatiquement.</p>
         <div class="switch-row" style="margin-bottom:8px;"><span>Activer les liens Real-Debrid</span><label class="switch"><input type="checkbox" id="chkRd" checked /><span class="slider"></span></label></div>
         <div class="key-row" style="margin-bottom:8px;"><input type="password" class="field" id="inputRdToken" placeholder="Token API Real-Debrid" autocomplete="off" /><a class="paste-btn" style="display:inline-flex;align-items:center;" href="https://real-debrid.com/apitoken" target="_blank" rel="noopener">🔑 Token ↗</a></div>
         <input type="file" id="rdFileInput" accept=".json,.txt,application/json,text/plain" style="display:none;" />
         <div class="grid-2" style="margin-bottom:8px;">
-          <button class="btn-link" id="btnRdExport" style="grid-column:1/-1;background:rgba(217,119,6,0.22);border-color:rgba(234,88,12,0.5);">📥 1. Exporter depuis Real-Debrid ↗</button>
+          <button class="btn-link" id="btnRdExportTorrents" style="background:rgba(217,119,6,0.25);border-color:rgba(234,88,12,0.55);">📥 1a. Torrents ↗</button>
+          <button class="btn-link" id="btnRdExportDl" style="background:rgba(217,119,6,0.14);border-color:rgba(234,88,12,0.4);">📥 1b. Liens directs ↗</button>
           <button class="btn-link" id="btnRdImportFile">📂 2. Importer fichier</button>
           <button class="btn-link" id="btnRdImportPaste">📋 2. Coller JSON</button>
         </div>
@@ -940,11 +938,13 @@
       jfBox.after(box);
 
       document.getElementById('chkRd').onchange = (e) => { state.useRd = e.target.checked; saveState(); showToast(state.useRd ? 'Real-Debrid activé' : 'Real-Debrid désactivé'); };
-      document.getElementById('btnRdExport').onclick = () => {
+      const openRd = (ep) => {
         const tk = document.getElementById('inputRdToken').value.trim(); state.rdToken = tk; saveState();
         if (!tk) { showToast('Collez d’abord votre Token Real-Debrid !'); return; }
-        window.open(`https://api.real-debrid.com/rest/1.0/downloads?auth_token=${encodeURIComponent(tk)}&limit=100`, '_blank', 'noopener');
+        window.open(`https://api.real-debrid.com/rest/1.0/${ep}?auth_token=${encodeURIComponent(tk)}&limit=2000`, '_blank', 'noopener');
       };
+      document.getElementById('btnRdExportTorrents').onclick = () => openRd('torrents');
+      document.getElementById('btnRdExportDl').onclick = () => openRd('downloads');
       document.getElementById('btnRdImportFile').onclick = () => document.getElementById('rdFileInput').click();
       document.getElementById('rdFileInput').onchange = (e) => { const f = e.target.files?.[0]; if (!f) return; const r = new FileReader(); r.onload = (ev) => processRdImport(ev.target.result); r.readAsText(f); e.target.value = ''; };
       document.getElementById('btnRdImportPaste').onclick = async () => { try { const t = await navigator.clipboard.readText(); if (t && t.trim().startsWith('[')) processRdImport(t); else { const m = prompt('Collez ici le texte JSON copié depuis Real-Debrid :'); if (m) processRdImport(m); } } catch { const m = prompt('Collez ici le texte JSON copié depuis Real-Debrid :'); if (m) processRdImport(m); } };
@@ -954,16 +954,27 @@
     function updateRdStatus() {
       const el = document.getElementById('rdStatus'); if (!el) return;
       const cat = state.rdCatalog || [];
-      el.textContent = cat.length ? `✅ ${cat.length} fichiers débridés en mémoire (${state.rdSyncedAt || ''})` : 'Aucun fichier Real-Debrid importé.';
+      el.textContent = cat.length ? `✅ ${cat.length} fichiers Real-Debrid en mémoire (${state.rdSyncedAt || ''})` : 'Aucun fichier Real-Debrid importé.';
     }
     function processRdImport(rawText) {
       try {
-        const arr = JSON.parse(rawText);
-        if (!Array.isArray(arr) || !arr.length) { showToast('JSON valide mais aucun téléchargement trouvé.'); return; }
-        state.rdCatalog = arr.filter((x) => (x.filename || x.f) && (x.download || x.link || x.u)).map((x) => x.u ? x : { n:normTitle(x.filename), f:x.filename, u:x.download || x.link });
+        const arr = JSON.parse(rawText.trim());
+        if (!Array.isArray(arr) || !arr.length) { showToast('JSON valide mais aucun élément trouvé.'); return; }
+        const mapped = [];
+        arr.forEach((x) => {
+          if (x.u && x.n) { mapped.push(x); return; }
+          if (!x.filename) return;
+          if (x.download || x.link) mapped.push({ n:normTitle(x.filename), f:x.filename, u:x.download || x.link, d:1 });
+          else if (Array.isArray(x.links) && x.links.length) mapped.push({ n:normTitle(x.filename), f:x.filename, u:x.links[0], d:0 });
+        });
+        if (!mapped.length) { showToast('Aucun lien exploitable trouvé dans ce JSON.'); return; }
+        const merged = new Map();
+        (state.rdCatalog || []).forEach((it) => merged.set(it.f || it.n, it));
+        mapped.forEach((it) => { const prev = merged.get(it.f || it.n); if (!prev || it.d >= (prev.d || 0)) merged.set(it.f || it.n, it); });
+        state.rdCatalog = [...merged.values()];
         state.rdSyncedAt = new Date().toLocaleDateString('fr-FR');
-        saveState(); updateRdStatus(); showToast(`✅ ${state.rdCatalog.length} fichiers Real-Debrid importés !`);
-      } catch { showToast('❌ Format JSON Real-Debrid invalide.'); }
+        saveState(); updateRdStatus(); showToast(`✅ ${mapped.length} ajoutés (Total : ${state.rdCatalog.length})`);
+      } catch { showToast('❌ JSON invalide. Sur mobile, préférez Télécharger puis Importer fichier.'); }
     }
 
     function updateJfStatus() {
