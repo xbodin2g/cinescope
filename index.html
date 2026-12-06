@@ -367,12 +367,13 @@
       if (!b || !k || !state.useJellyfin || (location.protocol === 'https:' && b.startsWith('http://'))) return null;
       try {
         const it = mediaType === 'movie' ? 'Movie' : 'Series';
-        const res = await fetch(`${b}/Items?SearchTerm=${encodeURIComponent(title)}&Recursive=true&IncludeItemTypes=${it}&Fields=ProviderIds&Limit=8`, { headers:{ 'X-Emby-Token':k } });
+        const hdr = { Authorization:`MediaBrowser Token="${k}"` };
+        const res = await fetch(`${b}/Items?SearchTerm=${encodeURIComponent(title)}&Recursive=true&IncludeItemTypes=${it}&Fields=ProviderIds&Limit=8`, { headers:hdr });
         if (!res.ok) return null;
         const items = (await res.json()).Items || [];
         let hit = items.find((i) => (tmdbId && String(i.ProviderIds?.Tmdb) === String(tmdbId)) || (imdbId && i.ProviderIds?.Imdb === imdbId));
         if (!hit && origTitle && origTitle !== title) {
-          const r2 = await fetch(`${b}/Items?SearchTerm=${encodeURIComponent(origTitle)}&Recursive=true&IncludeItemTypes=${it}&Fields=ProviderIds&Limit=6`, { headers:{ 'X-Emby-Token':k } });
+          const r2 = await fetch(`${b}/Items?SearchTerm=${encodeURIComponent(origTitle)}&Recursive=true&IncludeItemTypes=${it}&Fields=ProviderIds&Limit=6`, { headers:hdr });
           if (r2.ok) { const d2 = (await r2.json()).Items || []; hit = d2.find((i) => (tmdbId && String(i.ProviderIds?.Tmdb) === String(tmdbId)) || (imdbId && i.ProviderIds?.Imdb === imdbId)) || d2[0]; }
         }
         return hit || items.find((i) => (i.Name || '').toLowerCase() === title.toLowerCase()) || null;
@@ -828,7 +829,7 @@
           jb.href = `${jfBase}/web/index.html#/details?id=${jfHit.Id}${sid}`; jb.classList.add('found'); jb.textContent = '✅ Dispo sur votre Jellyfin • Ouvrir ↗';
           if (type === 'movie' && state.jellyfinKey) {
             const vLink = document.createElement('a'); vLink.className = 'btn-link';
-            vLink.href = `${jfBase}/Videos/${jfHit.Id}/stream?static=true&api_key=${encodeURIComponent(state.jellyfinKey)}`;
+            vLink.href = `${jfBase}/Videos/${jfHit.Id}/stream?static=true&ApiKey=${encodeURIComponent(state.jellyfinKey)}`;
             vLink.target = '_blank'; vLink.rel = 'noopener'; vLink.style.gridColumn = '1/-1'; vLink.textContent = '🟠 Lire le flux direct Jellyfin ↗';
             jb.after(vLink);
           }
@@ -903,7 +904,7 @@
     document.getElementById('chkJellyfin').onchange = (e) => { state.useJellyfin = e.target.checked; saveState(); showToast(state.useJellyfin ? 'Jellyfin activé' : 'Jellyfin désactivé'); };
     function cleanJfBaseFromInput() { let u = document.getElementById('inputJfUrl').value.trim().replace(/\/+$/, ''); if (u && !/^https?:\/\//i.test(u)) u = 'http://' + u; document.getElementById('inputJfUrl').value = u; return u; }
     document.getElementById('btnSaveJf').onclick = () => { state.jellyfinUrl = cleanJfBaseFromInput(); state.jellyfinKey = document.getElementById('inputJfKey').value.trim(); saveState(); showToast('Paramètres Jellyfin enregistrés !'); };
-    document.getElementById('btnJfExport').onclick = () => { const b = cleanJfBaseFromInput(), k = document.getElementById('inputJfKey').value.trim(); state.jellyfinUrl = b; state.jellyfinKey = k; saveState(); if (!b || !k) { showToast('Renseignez d’abord l’adresse ET la clé API Jellyfin !'); return; } window.open(`${b}/Items?Recursive=true&IncludeItemTypes=Movie,Series&Fields=ProviderIds,Genres&api_key=${encodeURIComponent(k)}`, '_blank', 'noopener'); };
+    document.getElementById('btnJfExport').onclick = () => { const b = cleanJfBaseFromInput(), k = document.getElementById('inputJfKey').value.trim(); state.jellyfinUrl = b; state.jellyfinKey = k; saveState(); if (!b || !k) { showToast('Renseignez d’abord l’adresse ET la clé API Jellyfin !'); return; } window.open(`${b}/Items?Recursive=true&IncludeItemTypes=Movie,Series&Fields=ProviderIds,Genres&ApiKey=${encodeURIComponent(k)}`, '_blank', 'noopener'); };
     document.getElementById('btnJfImportFile').onclick = () => document.getElementById('jfFileInput').click();
     document.getElementById('jfFileInput').onchange = (e) => { const f = e.target.files?.[0]; if (!f) return; const r = new FileReader(); r.onload = (ev) => processJellyfinImport(ev.target.result); r.readAsText(f); e.target.value = ''; };
     document.getElementById('btnJfImportPaste').onclick = async () => { try { const t = await navigator.clipboard.readText(); if (t && (t.trim().startsWith('{') || t.trim().startsWith('['))) processJellyfinImport(t); else { const m = prompt('Collez ici le texte JSON copié depuis Jellyfin :'); if (m) processJellyfinImport(m); } } catch { const m = prompt('Collez ici le texte JSON copié depuis Jellyfin :'); if (m) processJellyfinImport(m); } };
