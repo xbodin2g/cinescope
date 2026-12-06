@@ -240,7 +240,9 @@
     const STORAGE_KEY = 'cinescope_fr_state_v1';
     const DEFAULT_STATE = {
       apiKey:'', useStremio:true, useJellyfin:true, jellyfinUrl:'', jellyfinKey:'', jellyfinServerId:'',
-      jellyfinCatalog:[], jellyfinSyncedAt:'', birthYear:1979, crtEffect:true, useTvArchive:true,
+      jellyfinCatalog:[], jellyfinSyncedAt:'',
+      useRd:true, rdToken:'', rdCatalog:[], rdSyncedAt:'',
+      birthYear:1979, crtEffect:true, useTvArchive:true,
       myProviders:[8,119,381,337,234], providersCatalog:[], kwCache:{},
       watchlist:[], favorites:[], seen:[], rejectedIds:[], genreAffinity:{}
     };
@@ -352,22 +354,21 @@
     function normTitle(s) { return String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim(); }
 
     function cleanJfBase() { let u = (state.jellyfinUrl || '').trim().replace(/\/+$/, ''); if (u && !/^https?:\/\//i.test(u)) u = 'http://' + u; return u; }
-    function jfSearchLink(title) { const b = cleanJfBase(); return b ? `${b}/web/index.html#/search.html?query=${encodeURIComponent(title)}` : ''; }
     function findInLocalJellyfin(title, origTitle, tmdbId, imdbId, mediaType) {
       const cat = state.jellyfinCatalog || []; if (!cat.length) return null;
       const tStr = tmdbId ? String(tmdbId) : '', nt = normTitle(title), no = normTitle(origTitle);
       return cat.find((i) => (tStr && i.tm === tStr) || (imdbId && i.im === imdbId))
-        || cat.find((i) => i.t === mediaType && (normTitle(i.n) === nt || (no && normTitle(i.n) === no)))
+        || cat.find((i) => (!mediaType || i.t === mediaType) && (normTitle(i.n) === nt || (no && normTitle(i.n) === no)))
         || null;
     }
     async function checkJellyfinItem(title, origTitle, tmdbId, imdbId, mediaType) {
+      if (!state.useJellyfin) return null;
       const local = findInLocalJellyfin(title, origTitle, tmdbId, imdbId, mediaType);
       if (local) return { Id:local.id, Name:local.n, _local:true };
       const b = cleanJfBase(), k = (state.jellyfinKey || '').trim();
-      if (!b || !k || !state.useJellyfin || (location.protocol === 'https:' && b.startsWith('http://'))) return null;
+      if (!b || !k || (location.protocol === 'https:' && b.startsWith('http://'))) return null;
       try {
-        const it = mediaType === 'movie' ? 'Movie' : 'Series';
-        const hdr = { Authorization:`MediaBrowser Token="${k}"` };
+        const it = mediaType === 'movie' ? 'Movie' : 'Series', hdr = { Authorization:`MediaBrowser Token="${k}"` };
         const res = await fetch(`${b}/Items?SearchTerm=${encodeURIComponent(title)}&Recursive=true&IncludeItemTypes=${it}&Fields=ProviderIds&Limit=8`, { headers:hdr });
         if (!res.ok) return null;
         const items = (await res.json()).Items || [];
@@ -378,6 +379,20 @@
         }
         return hit || items.find((i) => (i.Name || '').toLowerCase() === title.toLowerCase()) || null;
       } catch { return null; }
+    }
+
+    function findInLocalRealDebrid(title, origTitle, year) {
+      if (!state.useRd) return null;
+      const cat = state.rdCatalog || []; if (!cat.length) return null;
+      const candTitles = [title, origTitle, title.split(':')[0]].map(normTitle).filter((s) => s.length >= 2);
+      const uniq = [...new Set(candTitles)];
+      return cat.find((it) => {
+        const hay = ' ' + it.n + ' ';
+        return uniq.some((ct) => {
+          if (ct.length <= 4 && year && !hay.includes(' ' + year + ' ')) return false;
+          return hay.includes(' ' + ct + ' ');
+        });
+      }) || null;
     }
 
     const PROV_URLS = { 8:'https://www.netflix.com/search?q=', 119:'https://www.primevideo.com/search/ref=atv_nb_sr?phrase=', 9:'https://www.primevideo.com/search/ref=atv_nb_sr?phrase=', 10:'https://www.primevideo.com/search/ref=atv_nb_sr?phrase=', 337:'https://www.disneyplus.com/search?q=', 381:'https://www.canalplus.com/recherche/?q=', 1899:'https://play.max.com/search?q=', 234:'https://www.arte.tv/fr/search/?q=', 236:'https://www.france.tv/recherche/?q=', 350:'https://tv.apple.com/fr/search?term=', 2:'https://tv.apple.com/fr/search?term=', 531:'https://www.paramountplus.com/fr/search/?q=', 283:'https://www.crunchyroll.com/fr/search?q=', 11:'https://mubi.com/fr/search?query=', 35:'https://www.rakuten.tv/fr/search?q=', 192:'https://www.youtube.com/results?search_query=' };
@@ -724,7 +739,7 @@
       const backBtn = `<button class="tv-back-btn" id="btnBackToGrid">← Retour à la grille du ${esc(meta.date)}</button>`;
       body.innerHTML = `${backBtn}<div class="empty-state">⏳ Recherche TMDB, Jellyfin, YouTube & plateformes pour « ${esc(cleaned)} »…</div>`;
       document.getElementById('btnBackToGrid').onclick = renderArchiveSchedule;
-      const ytUrl = `https://www.youtube.com/results?search_query=${encodeURIComponent(cleaned + ' ' + meta.year)}`, inaUrl = `https://www.ina.fr/recherche?q=${encodeURIComponent(cleaned)}`, stUrl = `stremio:///search?search=${encodeURIComponent(cleaned)}`, jfUrl = jfSearchLink(cleaned), archInfo = `📺 Diffusé sur ${ch} le ${meta.date}${tm ? ' à ' + tm : ''}`;
+      const ytUrl = `https://www.youtube.com/results?search_query=${encodeURIComponent(cleaned + ' ' + meta.year)}`, inaUrl = `https://www.ina.fr/recherche?q=${encodeURIComponent(cleaned)}`, stUrl = `stremio:///search?search=${encodeURIComponent(cleaned)}`, archInfo = `📺 Diffusé sur ${ch} le ${meta.date}${tm ? ' à ' + tm : ''}`;
       let detail = null, hitType = null;
       try {
         if (state.apiKey) {
@@ -739,7 +754,10 @@
         const card = buildCardElement({ id:detail.id, media_type:hitType, _reason:archInfo, _ytFallback:ytUrl, _archDesc:desc, _inModal:true }, detail, 1, 'nostalgia');
         const rt = card.querySelector('.rank-tag'); if (rt) rt.textContent = `📺 ${ch}`; slot.appendChild(card);
       } else {
-        slot.innerHTML = `<div class="card-box" style="border-color:rgba(56,189,248,0.4);"><div class="archive-btn" style="cursor:default;"><span>${esc(archInfo)}</span></div><h3 style="margin-bottom:6px;">${esc(rawTitle)}</h3>${desc?`<p class="hint" style="color:#d5dce9;">${esc(desc)}</p>`:`<p class="hint">Programme TV d’époque absent de TMDB (émission, variété ou documentaire TV).</p>`}<div class="action-links" style="margin-top:10px;">${state.useJellyfin&&jfUrl?`<a class="btn-link btn-jellyfin" href="${jfUrl}" target="_blank" rel="noopener">🟦 Chercher sur Jellyfin ↗</a>`:''}${state.useStremio?`<a class="btn-link btn-stremio" href="${stUrl}">🟣 Chercher dans Stremio</a>`:''}<a class="btn-link btn-trailer" href="${ytUrl}" target="_blank" rel="noopener">▶ Voir sur YouTube ↗</a><a class="btn-link" href="${inaUrl}" target="_blank" rel="noopener">🏛️ Archives INA ↗</a></div></div>`;
+        const jfHit = state.useJellyfin ? findInLocalJellyfin(cleaned, rawTitle, '', '', '') : null;
+        const jfBase = cleanJfBase(), sid = state.jellyfinServerId ? `&serverId=${encodeURIComponent(state.jellyfinServerId)}` : '';
+        const rdHit = findInLocalRealDebrid(cleaned, rawTitle, meta.year);
+        slot.innerHTML = `<div class="card-box" style="border-color:rgba(56,189,248,0.4);"><div class="archive-btn" style="cursor:default;"><span>${esc(archInfo)}</span></div><h3 style="margin-bottom:6px;">${esc(rawTitle)}</h3>${desc?`<p class="hint" style="color:#d5dce9;">${esc(desc)}</p>`:`<p class="hint">Programme TV d’époque absent de TMDB.</p>`}<div class="action-links" style="margin-top:10px;">${jfHit&&jfBase?`<a class="btn-link btn-jellyfin found" href="${jfBase}/web/index.html#/details?id=${jfHit.id}${sid}" target="_blank" rel="noopener">✅ Dispo sur votre Jellyfin • Ouvrir ↗</a>`:''}${rdHit?`<a class="btn-link" style="grid-column:1/-1;background:linear-gradient(135deg,#d97706,#ea580c);border-color:transparent;" href="${rdHit.u}" target="_blank" rel="noopener">🟠 Dispo sur Real-Debrid • Lire ↗</a>`:''}${state.useStremio?`<a class="btn-link btn-stremio" href="${stUrl}">🟣 Chercher dans Stremio</a>`:''}<a class="btn-link btn-trailer" href="${ytUrl}" target="_blank" rel="noopener">▶ Voir sur YouTube ↗</a><a class="btn-link" href="${inaUrl}" target="_blank" rel="noopener">🏛️ Archives INA ↗</a></div></div>`;
       }
     }
 
@@ -801,7 +819,7 @@
       else if (rent.length) provHtml = `<div style="font-size:0.75rem;color:var(--muted);margin-bottom:7px;">Location/achat : ${rent.slice(0, 3).map((r) => esc(r.provider_name)).join(', ')}.</div>`;
       else provHtml = `<div style="font-size:0.75rem;color:var(--muted);margin-bottom:7px;">Non inclus sur les plateformes SVOD France.</div>`;
       const stType = type === 'movie' ? 'movie' : 'series', stDeep = imdbId ? `stremio:///detail/${stType}/${imdbId}` : `stremio:///search?search=${encodeURIComponent(orig || title)}`, stWeb = imdbId ? `https://web.stremio.com/#/detail/${stType}/${imdbId}` : `https://web.stremio.com/#/search?search=${encodeURIComponent(orig || title)}`;
-      const jfBase = cleanJfBase(), jfSearch = jfSearchLink(title), ctx = CONTEXT_PRESETS[currentCtxIdx], sKey = getActiveSeasonKey(), whyP = [ctx.label];
+      const jfBase = cleanJfBase(), ctx = CONTEXT_PRESETS[currentCtxIdx], sKey = getActiveSeasonKey(), whyP = [ctx.label];
       if (item._fromSeason && sKey !== 'none') whyP.push(`Ambiance ${SEASON_DATA[sKey].label}`); if (isFr) whyP.push('Francophone 🇫🇷'); if (myM.length) whyP.push(`Sur ${myM.map((m) => m.provider_name).join(', ')}`);
       const whyTxt = item._reason || whyP.join(' • ');
       const isFav = state.favorites.some((x) => x.id === detail.id && x.media_type === type), isWl = state.watchlist.some((x) => x.id === detail.id && x.media_type === type), isSeen = state.seen.some((x) => x.id === detail.id && x.media_type === type);
@@ -816,25 +834,47 @@
           <div class="credits">${genres?`<strong>Genres :</strong> ${esc(genres)}<br/>`:''}${crew}</div>
           <div class="watch-box">
             <div class="watch-title"><span>Où regarder en France ?</span><span>Toucher une icône ↗</span></div>${provHtml}
-            <div class="action-links">${state.useJellyfin&&jfBase?`<a class="btn-link btn-jellyfin jf-btn" href="${jfSearch}" target="_blank" rel="noopener">🟦 Chercher sur Jellyfin ↗</a>`:''}${state.useStremio?`<a class="btn-link btn-stremio" href="${stDeep}">▶ Ouvrir dans Stremio</a>`:''}${frP.link?`<a class="btn-link" href="${frP.link}" target="_blank" rel="noopener">📺 Toutes les offres</a>`:''}<a class="btn-link btn-trailer" href="${trUrl}" target="_blank" rel="noopener">${trLabel}</a></div>
+            <div class="action-links">${state.useStremio?`<a class="btn-link btn-stremio" href="${stDeep}">▶ Ouvrir dans Stremio</a>`:''}${frP.link?`<a class="btn-link" href="${frP.link}" target="_blank" rel="noopener">📺 Toutes les offres</a>`:''}<a class="btn-link btn-trailer" href="${trUrl}" target="_blank" rel="noopener">${trLabel}</a></div>
             ${state.useStremio?`<div style="text-align:right;margin-top:5px;"><a href="${stWeb}" target="_blank" rel="noopener" style="font-size:0.71rem;color:var(--muted);text-decoration:underline;">Stremio Web ↗</a></div>`:''}
           </div>
           <div class="grid-4"><button class="act-btn act-no"><span class="ico">👎</span><span>Pas envie</span></button><button class="act-btn seen act-seen ${isSeen?'on':''}"><span class="ico">✅</span><span>Déjà vu</span></button><button class="act-btn fav act-fav ${isFav?'on':''}"><span class="ico">❤️</span><span>À revoir</span></button><button class="act-btn wl act-wl ${isWl?'on':''}"><span class="ico">🔖</span><span>À voir</span></button></div>
         </div>`;
 
+      const linksBox = card.querySelector('.action-links');
+
+      // Bouton Real-Debrid : affiché UNIQUEMENT si trouvé dans les fichiers débridés importés
+      const rdHit = findInLocalRealDebrid(title, orig, yr);
+      if (rdHit) {
+        const rdBtn = document.createElement('a');
+        rdBtn.className = 'btn-link'; rdBtn.href = rdHit.u; rdBtn.target = '_blank'; rdBtn.rel = 'noopener';
+        rdBtn.style.gridColumn = '1/-1';
+        rdBtn.style.background = 'linear-gradient(135deg,#d97706,#ea580c)';
+        rdBtn.style.borderColor = 'transparent';
+        rdBtn.textContent = '🟠 Dispo sur Real-Debrid • Lire ↗';
+        linksBox.prepend(rdBtn);
+      }
+
+      // Bouton Jellyfin : affiché UNIQUEMENT si trouvé dans Jellyfin
       if (state.useJellyfin && jfBase) {
         checkJellyfinItem(title, orig, detail.id, imdbId, type).then((jfHit) => {
-          const jb = card.querySelector('.jf-btn'); if (!jb || !jfHit) return;
+          if (!jfHit) return;
           const sid = state.jellyfinServerId ? `&serverId=${encodeURIComponent(state.jellyfinServerId)}` : '';
-          jb.href = `${jfBase}/web/index.html#/details?id=${jfHit.Id}${sid}`; jb.classList.add('found'); jb.textContent = '✅ Dispo sur votre Jellyfin • Ouvrir ↗';
           if (type === 'movie' && state.jellyfinKey) {
             const vLink = document.createElement('a'); vLink.className = 'btn-link';
             vLink.href = `${jfBase}/Videos/${jfHit.Id}/stream?static=true&ApiKey=${encodeURIComponent(state.jellyfinKey)}`;
-            vLink.target = '_blank'; vLink.rel = 'noopener'; vLink.style.gridColumn = '1/-1'; vLink.textContent = '🟠 Lire le flux direct Jellyfin ↗';
-            jb.after(vLink);
+            vLink.target = '_blank'; vLink.rel = 'noopener'; vLink.style.gridColumn = '1/-1';
+            vLink.textContent = '🟠 Lire le flux direct Jellyfin ↗';
+            linksBox.prepend(vLink);
           }
+          const jb = document.createElement('a');
+          jb.className = 'btn-link btn-jellyfin found';
+          jb.href = `${jfBase}/web/index.html#/details?id=${jfHit.Id}${sid}`;
+          jb.target = '_blank'; jb.rel = 'noopener';
+          jb.textContent = '✅ Dispo sur votre Jellyfin • Ouvrir ↗';
+          linksBox.prepend(jb);
         });
       }
+
       if (item._archiveMeta) card.querySelector('.archive-btn').onclick = () => openArchiveDay(item._archiveMeta);
       const mb = card.querySelector('.more-txt'); if (mb) mb.onclick = () => { const o = card.querySelector('.overview'); o.classList.toggle('expanded'); mb.textContent = o.classList.contains('expanded') ? 'Réduire ↑' : 'Lire le résumé complet ↓'; };
 
@@ -852,9 +892,14 @@
     function updateCounts() { document.getElementById('cntWl').textContent = state.watchlist.length; document.getElementById('cntFav').textContent = state.favorites.length; document.getElementById('cntSeen').textContent = state.seen.length; }
     document.getElementById('listTabs').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; activeListTab = b.dataset.tab; document.querySelectorAll('#listTabs button').forEach((x) => x.classList.toggle('active', x === b)); renderLists(); });
     function renderLists() {
-      updateCounts(); const box = document.getElementById('listItems'), items = state[activeListTab] || [], jfB = cleanJfBase();
+      updateCounts(); const box = document.getElementById('listItems'), items = state[activeListTab] || [], jfB = cleanJfBase(), sid = state.jellyfinServerId ? `&serverId=${encodeURIComponent(state.jellyfinServerId)}` : '';
       if (!items.length) { box.innerHTML = `<div class="empty-state">Cette liste est vide.</div>`; return; }
-      box.innerHTML = items.map((it) => { const img = it.poster_path ? `https://image.tmdb.org/t/p/w185${it.poster_path}` : './icon.svg', st = it.media_type === 'movie' ? 'movie' : 'series', su = it.imdb_id ? `stremio:///detail/${st}/${it.imdb_id}` : `stremio:///search?search=${encodeURIComponent(it.title)}`, ju = jfSearchLink(it.title); return `<div class="list-item"><img src="${img}" alt="" /><div class="list-item-info"><h4>${esc(it.title)}</h4><p>${it.media_type==='movie'?'Film':'Série'} ${it.year?'• '+it.year:''} ${it.vote?'• ★ '+it.vote:''}</p></div><div class="list-item-btns">${state.useJellyfin&&jfB?`<a class="mini-btn" href="${ju}" target="_blank" rel="noopener" title="Jellyfin">🟦</a>`:''}${state.useStremio?`<a class="mini-btn" href="${su}">🟣</a>`:''}<button class="mini-btn" onclick="openFromList('${it.media_type}',${it.id})">👁️</button><button class="mini-btn" onclick="removeFromList('${activeListTab}','${it.media_type}',${it.id})">🗑️</button></div></div>`; }).join('');
+      box.innerHTML = items.map((it) => {
+        const img = it.poster_path ? `https://image.tmdb.org/t/p/w185${it.poster_path}` : './icon.svg', st = it.media_type === 'movie' ? 'movie' : 'series', su = it.imdb_id ? `stremio:///detail/${st}/${it.imdb_id}` : `stremio:///search?search=${encodeURIComponent(it.title)}`;
+        const jfHit = state.useJellyfin && jfB ? findInLocalJellyfin(it.title, '', it.id, it.imdb_id, it.media_type) : null;
+        const rdHit = findInLocalRealDebrid(it.title, '', it.year);
+        return `<div class="list-item"><img src="${img}" alt="" /><div class="list-item-info"><h4>${esc(it.title)}</h4><p>${it.media_type==='movie'?'Film':'Série'} ${it.year?'• '+it.year:''} ${it.vote?'• ★ '+it.vote:''}</p></div><div class="list-item-btns">${jfHit?`<a class="mini-btn" href="${jfB}/web/index.html#/details?id=${jfHit.id}${sid}" target="_blank" rel="noopener" title="Jellyfin">🟦</a>`:''}${rdHit?`<a class="mini-btn" href="${rdHit.u}" target="_blank" rel="noopener" title="Real-Debrid">🟠</a>`:''}${state.useStremio?`<a class="mini-btn" href="${su}">🟣</a>`:''}<button class="mini-btn" onclick="openFromList('${it.media_type}',${it.id})">👁️</button><button class="mini-btn" onclick="removeFromList('${activeListTab}','${it.media_type}',${it.id})">🗑️</button></div></div>`;
+      }).join('');
     }
     window.openFromList = async (mt, id) => { sessionQueues.discover.queue = [{ id, media_type:mt }]; sessionQueues.discover.index = 0; switchView('Discover'); await renderBatch('discover'); };
     window.removeFromList = (tab, mt, id) => { state[tab] = state[tab].filter((x) => !(x.id === id && x.media_type === mt)); saveState(); renderLists(); };
@@ -874,6 +919,53 @@
     document.getElementById('btnRunSearch').onclick = runSearch;
     document.getElementById('searchInput').addEventListener('keydown', (e) => { if (e.key === 'Enter') runSearch(); });
 
+    function ensureRdSettingsBox() {
+      if (document.getElementById('rdSettingsBox')) return;
+      const jfBox = document.getElementById('jfStatus')?.closest('.card-box');
+      if (!jfBox) return;
+      const box = document.createElement('div');
+      box.className = 'card-box'; box.id = 'rdSettingsBox';
+      box.innerHTML = `
+        <h3>🟠 Real-Debrid (Mes fichiers débridés)</h3>
+        <p class="hint">Importez vos téléchargements Real-Debrid (le bouton n’apparaît sur une fiche que si vous possédez le fichier).</p>
+        <div class="switch-row" style="margin-bottom:8px;"><span>Activer les liens Real-Debrid</span><label class="switch"><input type="checkbox" id="chkRd" checked /><span class="slider"></span></label></div>
+        <div class="key-row" style="margin-bottom:8px;"><input type="password" class="field" id="inputRdToken" placeholder="Token API Real-Debrid" autocomplete="off" /><a class="paste-btn" style="display:inline-flex;align-items:center;" href="https://real-debrid.com/apitoken" target="_blank" rel="noopener">🔑 Token ↗</a></div>
+        <input type="file" id="rdFileInput" accept=".json,.txt,application/json,text/plain" style="display:none;" />
+        <div class="grid-2" style="margin-bottom:8px;">
+          <button class="btn-link" id="btnRdExport" style="grid-column:1/-1;background:rgba(217,119,6,0.22);border-color:rgba(234,88,12,0.5);">📥 1. Exporter depuis Real-Debrid ↗</button>
+          <button class="btn-link" id="btnRdImportFile">📂 2. Importer fichier</button>
+          <button class="btn-link" id="btnRdImportPaste">📋 2. Coller JSON</button>
+        </div>
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;"><p class="hint" id="rdStatus" style="margin:0;"></p><button class="mini-btn" id="btnRdClear" title="Vider liste Real-Debrid">🗑️</button></div>`;
+      jfBox.after(box);
+
+      document.getElementById('chkRd').onchange = (e) => { state.useRd = e.target.checked; saveState(); showToast(state.useRd ? 'Real-Debrid activé' : 'Real-Debrid désactivé'); };
+      document.getElementById('btnRdExport').onclick = () => {
+        const tk = document.getElementById('inputRdToken').value.trim(); state.rdToken = tk; saveState();
+        if (!tk) { showToast('Collez d’abord votre Token Real-Debrid !'); return; }
+        window.open(`https://api.real-debrid.com/rest/1.0/downloads?auth_token=${encodeURIComponent(tk)}&limit=100`, '_blank', 'noopener');
+      };
+      document.getElementById('btnRdImportFile').onclick = () => document.getElementById('rdFileInput').click();
+      document.getElementById('rdFileInput').onchange = (e) => { const f = e.target.files?.[0]; if (!f) return; const r = new FileReader(); r.onload = (ev) => processRdImport(ev.target.result); r.readAsText(f); e.target.value = ''; };
+      document.getElementById('btnRdImportPaste').onclick = async () => { try { const t = await navigator.clipboard.readText(); if (t && t.trim().startsWith('[')) processRdImport(t); else { const m = prompt('Collez ici le texte JSON copié depuis Real-Debrid :'); if (m) processRdImport(m); } } catch { const m = prompt('Collez ici le texte JSON copié depuis Real-Debrid :'); if (m) processRdImport(m); } };
+      document.getElementById('btnRdClear').onclick = () => { state.rdCatalog = []; state.rdSyncedAt = ''; saveState(); updateRdStatus(); showToast('Liste Real-Debrid vidée.'); };
+    }
+
+    function updateRdStatus() {
+      const el = document.getElementById('rdStatus'); if (!el) return;
+      const cat = state.rdCatalog || [];
+      el.textContent = cat.length ? `✅ ${cat.length} fichiers débridés en mémoire (${state.rdSyncedAt || ''})` : 'Aucun fichier Real-Debrid importé.';
+    }
+    function processRdImport(rawText) {
+      try {
+        const arr = JSON.parse(rawText);
+        if (!Array.isArray(arr) || !arr.length) { showToast('JSON valide mais aucun téléchargement trouvé.'); return; }
+        state.rdCatalog = arr.filter((x) => (x.filename || x.f) && (x.download || x.link || x.u)).map((x) => x.u ? x : { n:normTitle(x.filename), f:x.filename, u:x.download || x.link });
+        state.rdSyncedAt = new Date().toLocaleDateString('fr-FR');
+        saveState(); updateRdStatus(); showToast(`✅ ${state.rdCatalog.length} fichiers Real-Debrid importés !`);
+      } catch { showToast('❌ Format JSON Real-Debrid invalide.'); }
+    }
+
     function updateJfStatus() {
       const cat = state.jellyfinCatalog || [], mov = cat.filter((x) => x.t === 'movie').length, tv = cat.filter((x) => x.t === 'tv').length;
       document.getElementById('jfStatus').textContent = cat.length ? `✅ Catalogue en mémoire : ${mov} films • ${tv} séries (${state.jellyfinSyncedAt || ''})` : 'Aucun catalogue importé pour l’instant.';
@@ -890,12 +982,15 @@
     }
 
     function renderSettings() {
+      ensureRdSettingsBox();
       document.getElementById('inputApiKey').value = state.apiKey || '';
       document.getElementById('chkStremio').checked = state.useStremio;
       document.getElementById('chkJellyfin').checked = state.useJellyfin !== false;
       document.getElementById('inputJfUrl').value = state.jellyfinUrl || '';
       document.getElementById('inputJfKey').value = state.jellyfinKey || '';
-      updateJfStatus(); renderProvidersGrid();
+      document.getElementById('chkRd').checked = state.useRd !== false;
+      document.getElementById('inputRdToken').value = state.rdToken || '';
+      updateJfStatus(); updateRdStatus(); renderProvidersGrid();
       document.getElementById('profileStats').textContent = `${state.seen.length} vus • ${state.favorites.length} coups de cœur • ${Object.keys(state.genreAffinity).length} signaux mémorisés.`;
     }
     document.getElementById('btnPasteKey').onclick = async () => { try { const t = await navigator.clipboard.readText(); if (t && t.trim()) { document.getElementById('inputApiKey').value = t.trim(); showToast('Clé collée ! Cliquez sur Enregistrer.'); } else showToast('Presse-papier vide.'); } catch { showToast('Collez manuellement dans le champ.'); } };
@@ -911,7 +1006,7 @@
     document.getElementById('btnJfClear').onclick = () => { state.jellyfinCatalog = []; state.jellyfinSyncedAt = ''; saveState(); updateJfStatus(); showToast('Catalogue Jellyfin vidé.'); };
     document.getElementById('btnRefreshProviders').onclick = loadFrenchProviders;
     document.getElementById('btnResetTaste').onclick = () => { state.genreAffinity = {}; state.rejectedIds = []; saveState(); renderSettings(); showToast('Préférences réinitialisées.'); };
-    document.getElementById('btnExportData').onclick = () => { const b = new Blob([JSON.stringify({ ...state, apiKey:undefined, jellyfinKey:undefined }, null, 2)], { type:'application/json' }), a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'qvtv-sauvegarde.json'; a.click(); };
+    document.getElementById('btnExportData').onclick = () => { const b = new Blob([JSON.stringify({ ...state, apiKey:undefined, jellyfinKey:undefined, rdToken:undefined }, null, 2)], { type:'application/json' }), a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'qvtv-sauvegarde.json'; a.click(); };
 
     document.getElementById('btnRecommend').addEventListener('click', findRecommendations);
     document.getElementById('btnNostalgiaGo').addEventListener('click', findNostalgiaRecommendations);
